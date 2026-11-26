@@ -11,10 +11,11 @@
          daily wellbeing-check-in nudge) via window.ReminderBridge. POST_NOTIFICATIONS
          is the Android 13+ runtime grant; USE_EXACT_ALARM lets an alarm fire at a
          wall-clock time (auto-granted — this app is sideloaded, not on Play, so the
-         SCHEDULE_EXACT_ALARM settings dance isn't needed). No RECEIVE_BOOT_COMPLETED:
-         alarms are re-armed by the web app on each open, not persisted across reboot. -->
+         SCHEDULE_EXACT_ALARM settings dance isn't needed). RECEIVE_BOOT_COMPLETED: a
+         reboot drops every alarm, and the web app only re-arms when opened. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -43,5 +44,17 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
+
+        <!-- Re-arms the stored reminders after a reboot or an update of this app,
+             both of which drop every alarm. Exported because the system sends
+             these; both actions are protected, so no other app can. -->
+        <receiver
+            android:name=".ReminderRestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -140,7 +140,7 @@ in  { name = "life"
             ANDROID_HOME, gets reused here and fails "SDK location not found".
         -}
         G.Check::{
-        , name = "android :app assembleDebug"
+        , name = "android :app assembleDebug + unit tests"
         , cwd = "android"
         , argv =
             [ "nix"
@@ -152,6 +152,7 @@ in  { name = "life"
             , "--console=plain"
             , "--no-daemon"
             , ":app:assembleDebug"
+            , ":app:testDebugUnitTest"
             ]
         , timeout_s = 1800
         }

@@ -283,12 +283,13 @@
         "./gradlew",
         "--console=plain",
         "--no-daemon",
-        ":app:assembleDebug"
+        ":app:assembleDebug",
+        ":app:testDebugUnitTest"
       ],
       "artifacts": [],
       "cwd": "android",
       "env": {},
-      "name": "android :app assembleDebug",
+      "name": "android :app assembleDebug + unit tests",
       "timeout_s": 1800
     },
     {

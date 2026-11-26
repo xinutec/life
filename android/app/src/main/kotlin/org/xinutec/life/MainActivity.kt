@@ -1,9 +1,6 @@
 package org.xinutec.life
 
 import android.Manifest
-import android.app.AlarmManager
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
@@ -158,7 +155,7 @@ class MainActivity : WebShellActivity() {
             }
 
             "cancel" -> {
-                cancelReminder(id)
+                ReminderAlarms.cancel(this, id)
             }
         }
     }
@@ -375,7 +372,7 @@ class MainActivity : WebShellActivity() {
     /**
      * Fire notification [title]/[text] at [whenMs] (epoch ms); tapping it opens
      * [url]. Re-scheduling the same [id] replaces its alarm, so the web app
-     * re-arms idempotently on each open, which also covers reboots.
+     * re-arms idempotently on each open.
      */
     private fun scheduleReminder(
         id: String,
@@ -386,41 +383,8 @@ class MainActivity : WebShellActivity() {
     ) {
         ReminderReceiver.ensureChannel(this)
         ensureNotificationsAllowed()
-        val intent =
-            Intent(this, ReminderReceiver::class.java).apply {
-                putExtra(ReminderReceiver.EXTRA_ID, id)
-                putExtra(ReminderReceiver.EXTRA_TITLE, title)
-                putExtra(ReminderReceiver.EXTRA_BODY, text)
-                if (url != null) putExtra(ReminderReceiver.EXTRA_URL, url)
-            }
-        val am = getSystemService(AlarmManager::class.java)
-        val at = whenMs.toLong()
-        // Exact where allowed (USE_EXACT_ALARM is auto-granted for this sideloaded
-        // app); fall back to an inexact idle-tolerant alarm if a future OS/policy
-        // revokes it — a reminder should be late, never lost.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcastFor(id, intent))
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcastFor(id, intent))
-        }
+        ReminderAlarms.schedule(this, Reminder(id, whenMs.toLong(), title, text, url))
     }
-
-    /** Cancel a pending reminder and dismiss any notification it already posted. */
-    private fun cancelReminder(id: String) {
-        val intent = Intent(this, ReminderReceiver::class.java)
-        getSystemService(AlarmManager::class.java).cancel(broadcastFor(id, intent))
-        getSystemService(NotificationManager::class.java).cancel(id.hashCode())
-    }
-
-    /** A PendingIntent addressing the reminder receiver, keyed by the reminder id so a
-     *  re-schedule updates in place and a cancel matches (extras don't affect match). */
-    private fun broadcastFor(id: String, intent: Intent): PendingIntent =
-        PendingIntent.getBroadcast(
-            this,
-            id.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
 
     /** Ask for POST_NOTIFICATIONS (Android 13+) the first time a reminder is set, so
      *  the prompt is tied to turning a reminder on. Best-effort: the alarm is armed

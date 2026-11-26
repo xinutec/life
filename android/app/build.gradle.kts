@@ -57,4 +57,5 @@ dependencies {
     // Compose, no AppCompat: this app is a single WebView.
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.webkit)
+    testImplementation(libs.junit)
 }
