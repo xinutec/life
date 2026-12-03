@@ -7,7 +7,7 @@ Design docs — [`overview.md`](docs/design/overview.md) (architecture and
 boundaries), [`sync.md`](docs/design/sync.md) (local-first sync and its traps),
 [`catalog-and-holdings.md`](docs/design/catalog-and-holdings.md) (products vs
 items, shops, reconciliation), [`ui-grammar.md`](docs/design/ui-grammar.md).
-[`docs/TODO.md`](docs/TODO.md) is what's next.
+[`docs/todo.md`](docs/todo.md) is what's next.
 
 ## Deploy
 

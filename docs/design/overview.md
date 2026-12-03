@@ -16,7 +16,7 @@ Read alongside:
 - [`catalog-and-holdings.md`](catalog-and-holdings.md) — products vs items,
   shop listings, per-source facts and reconciliation.
 - [`ui-grammar.md`](ui-grammar.md) — the interaction rules every screen follows.
-- [`../TODO.md`](../TODO.md) — what's next, and the open decisions.
+- [`../todo.md`](../todo.md) — what's next, and the open decisions.
 
 ---
 
