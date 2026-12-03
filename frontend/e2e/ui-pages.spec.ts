@@ -29,6 +29,7 @@ import { syncRoute } from './sync-route';
 // and a hand-written word list cannot keep it (see CAL_VOCAB).
 import { EMOTION_NODES } from '../src/app/shared/emotion-wheel';
 import {
+  expectBackGoesUp,
   expectNoTextOverlaps,
   expectNoHorizontalOverflow,
   expectNoClippedText,
@@ -717,6 +718,10 @@ async function mockApi(page: Page): Promise<void> {
 
 /** Every screen in the route table (`routes.json`), not only those a test opens. */
 for (const { route, url } of screens(routesFrom('e2e/routes.json'), { id: '42' })) {
+  test(`back from ${route} as the first screen goes up`, async ({ page }) => {
+    await mockApi(page);
+    await expectBackGoesUp(page, url);
+  });
   test(`${route} lays out cleanly @ phone width`, async ({ page }, testInfo) => {
     await mockApi(page);
     await page.goto(url);
