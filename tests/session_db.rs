@@ -11,10 +11,11 @@ use life::session::{
     SessionLookup, SessionReject, UserSession, create_session, resolve_session, sign_value,
     sweep_expired, verify_value,
 };
+use life::user_id::UserId;
 use sqlx::MySqlPool;
 
 const SECRET: &str = "test-secret";
-const USER: &str = "test-user-session";
+const USER: UserId<'static> = UserId::new("test-user-session");
 
 async fn expiry_of(pool: &MySqlPool, signed: &str) -> NaiveDateTime {
     let id = verify_value(SECRET, signed).expect("signed cookie");
@@ -60,7 +61,7 @@ async fn session_lifetime_against_real_db() {
         .unwrap();
 
     let user = UserSession {
-        user_id: USER.into(),
+        user_id: USER.as_str().into(),
         display_name: "Test".into(),
     };
     let signed = create_session(&pool, SECRET, &user).await.expect("create");
@@ -73,7 +74,7 @@ async fn session_lifetime_against_real_db() {
         .await
         .expect("resolve")
     {
-        SessionLookup::Valid(u) => assert_eq!(u.user_id, USER),
+        SessionLookup::Valid(u) => assert_eq!(u.id(), USER),
         SessionLookup::Rejected(r) => panic!("fresh session rejected: {r:?}"),
     }
     assert_eq!(

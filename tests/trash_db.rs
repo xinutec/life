@@ -15,6 +15,7 @@ use life::sync::types::{PushEntry, ShoppingDoc};
 use life::todo::repo as todo_repo;
 use life::todo::types::{NewTodo, TodoType};
 use life::trash::{TrashKind, repo as trash_repo};
+use life::user_id::UserId;
 
 async fn connect() -> sqlx::MySqlPool {
     let url = common::test_db_url();
@@ -23,7 +24,7 @@ async fn connect() -> sqlx::MySqlPool {
     pool
 }
 
-async fn wipe(pool: &sqlx::MySqlPool, user: &str) {
+async fn wipe(pool: &sqlx::MySqlPool, user: UserId<'_>) {
     // Static SQL only (sqlx audits dynamic strings), one DELETE per table.
     for sql in [
         "DELETE FROM items WHERE user_id = ?",
@@ -39,7 +40,7 @@ async fn wipe(pool: &sqlx::MySqlPool, user: &str) {
 #[tokio::test]
 async fn item_delete_lists_in_trash_and_restores() {
     let pool = connect().await;
-    let user = "test-user-trash-item";
+    let user = UserId::new("test-user-trash-item");
     wipe(&pool, user).await;
 
     let item = inv_repo::create_item(
@@ -107,7 +108,7 @@ async fn item_delete_lists_in_trash_and_restores() {
 #[tokio::test]
 async fn location_delete_takes_subtree_and_restores_it() {
     let pool = connect().await;
-    let user = "test-user-trash-loc";
+    let user = UserId::new("test-user-trash-loc");
     wipe(&pool, user).await;
 
     let cupboard = inv_repo::create_location(
@@ -211,7 +212,7 @@ async fn location_delete_takes_subtree_and_restores_it() {
 #[tokio::test]
 async fn recipe_delete_and_restore_roundtrip() {
     let pool = connect().await;
-    let user = "test-user-trash-recipe";
+    let user = UserId::new("test-user-trash-recipe");
     wipe(&pool, user).await;
 
     let recipe = recipes_repo::create_recipe(
@@ -252,7 +253,7 @@ async fn recipe_delete_and_restore_roundtrip() {
 #[tokio::test]
 async fn sync_push_cannot_resurrect_a_tombstone_but_restore_can() {
     let pool = connect().await;
-    let user = "test-user-trash-sync";
+    let user = UserId::new("test-user-trash-sync");
     wipe(&pool, user).await;
 
     sync_repo::push_shopping(
@@ -347,7 +348,7 @@ async fn sync_push_cannot_resurrect_a_tombstone_but_restore_can() {
 #[tokio::test]
 async fn todo_delete_lists_in_trash_and_restores() {
     let pool = connect().await;
-    let user = "test-user-trash-todo";
+    let user = UserId::new("test-user-trash-todo");
     wipe(&pool, user).await;
 
     let todo = todo_repo::create(

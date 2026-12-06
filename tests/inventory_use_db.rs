@@ -7,6 +7,7 @@ use life::db;
 use life::inventory::consume::Taken;
 use life::inventory::repo;
 use life::inventory::types::{ItemCategory, NewItem};
+use life::user_id::UserId;
 
 async fn connect() -> sqlx::MySqlPool {
     let url = common::test_db_url();
@@ -47,7 +48,7 @@ async fn used(
 #[tokio::test]
 async fn using_some_decrements_the_row_and_records_what_went() {
     let pool = connect().await;
-    let user = "test-user-use";
+    let user = UserId::new("test-user-use");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -89,7 +90,7 @@ async fn using_some_decrements_the_row_and_records_what_went() {
 #[tokio::test]
 async fn using_the_last_of_it_leaves_a_zero_row_not_a_hole() {
     let pool = connect().await;
-    let user = "test-user-use-empty";
+    let user = UserId::new("test-user-use-empty");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -115,7 +116,7 @@ async fn using_the_last_of_it_leaves_a_zero_row_not_a_hole() {
 #[tokio::test]
 async fn a_mismatched_unit_leaves_the_cupboard_exactly_as_it_was() {
     let pool = connect().await;
-    let user = "test-user-use-mismatch";
+    let user = UserId::new("test-user-use-mismatch");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -148,7 +149,10 @@ async fn a_mismatched_unit_leaves_the_cupboard_exactly_as_it_was() {
 #[tokio::test]
 async fn you_cannot_use_someone_elses_stock() {
     let pool = connect().await;
-    let (mine, theirs) = ("test-user-use-mine", "test-user-use-theirs");
+    let (mine, theirs) = (
+        UserId::new("test-user-use-mine"),
+        UserId::new("test-user-use-theirs"),
+    );
     for u in [mine, theirs] {
         sqlx::query("DELETE FROM items WHERE user_id = ?")
             .bind(u)

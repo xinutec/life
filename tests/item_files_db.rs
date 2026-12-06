@@ -16,6 +16,7 @@ use life::purchases::repo::{self as purchases_repo, BoughtItem};
 use life::purchases::types::NewPurchase;
 use life::trash::TrashKind;
 use life::trash::repo as trash_repo;
+use life::user_id::UserId;
 
 const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
 const PDF: &[u8] = b"%PDF-1.7\n1 0 obj\n";
@@ -35,7 +36,7 @@ fn appliance(name: &str) -> NewItem {
     }
 }
 
-async fn setup(users: &[&str]) -> sqlx::MySqlPool {
+async fn setup(users: &[UserId<'_>]) -> sqlx::MySqlPool {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
     for &u in users {
@@ -91,7 +92,7 @@ fn only_images_and_pdfs_are_recognised_and_svg_is_not_one() {
 
 #[tokio::test]
 async fn a_receipt_knows_its_purchase_and_a_manual_does_not() {
-    let user = "test-user-files-kinds";
+    let user = UserId::new("test-user-files-kinds");
     let pool = setup(&[user]).await;
     let item = inv_repo::create_item(&pool, user, appliance("Dishwasher"))
         .await
@@ -191,8 +192,8 @@ async fn a_receipt_knows_its_purchase_and_a_manual_does_not() {
 
 #[tokio::test]
 async fn a_file_is_only_reachable_through_its_own_item_and_its_own_owner() {
-    let user = "test-user-files-reach";
-    let other = "test-user-files-other";
+    let user = UserId::new("test-user-files-reach");
+    let other = UserId::new("test-user-files-other");
     let pool = setup(&[user, other]).await;
     let dishwasher = inv_repo::create_item(&pool, user, appliance("Dishwasher"))
         .await
@@ -268,7 +269,7 @@ async fn a_file_is_only_reachable_through_its_own_item_and_its_own_owner() {
 /// attached to nothing has no route to reach it and no screen to show it.
 #[tokio::test]
 async fn deleting_the_item_takes_its_files() {
-    let user = "test-user-files-delete";
+    let user = UserId::new("test-user-files-delete");
     let pool = setup(&[user]).await;
     let item = inv_repo::create_item(&pool, user, appliance("Kettle"))
         .await
@@ -295,7 +296,7 @@ async fn deleting_the_item_takes_its_files() {
 /// item, listed in Recently deleted, and back whole on restore.
 #[tokio::test]
 async fn a_removed_file_waits_in_the_trash() {
-    let user = "test-user-files-trash";
+    let user = UserId::new("test-user-files-trash");
     let pool = setup(&[user]).await;
     let item = inv_repo::create_item(&pool, user, appliance("Toaster"))
         .await

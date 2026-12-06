@@ -9,6 +9,7 @@
 mod common;
 
 use chrono::NaiveDate;
+use life::user_id::UserId;
 
 use life::db;
 use life::inventory::repo;
@@ -37,7 +38,7 @@ fn item(name: &str, expiry: Option<NaiveDate>, precision: Option<ExpiryPrecision
 async fn a_month_precision_expiry_is_not_downgraded_by_a_save_that_says_nothing() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-expiry-precision";
+    let user = UserId::new("test-user-expiry-precision");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -97,7 +98,7 @@ async fn a_month_precision_expiry_is_not_downgraded_by_a_save_that_says_nothing(
 async fn an_item_created_without_a_statement_is_day_precise() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-expiry-precision-default";
+    let user = UserId::new("test-user-expiry-precision-default");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

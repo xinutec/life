@@ -4,9 +4,10 @@ use anyhow::Result;
 use sqlx::MySqlPool;
 
 use crate::sync::repo::stamp;
+use crate::user_id::UserId;
 
 /// A fresh `rev` carries the restored row to every device.
-pub async fn restore(pool: &MySqlPool, user_id: &str, ulid: &str) -> Result<bool> {
+pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, ulid: &str) -> Result<bool> {
     stamp(pool, |rev| {
         sqlx::query(
             "UPDATE wellbeing SET deleted_at = NULL, rev = ?, updated_at = NOW() \

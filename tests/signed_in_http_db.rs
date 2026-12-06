@@ -17,7 +17,9 @@ use life::products::repo;
 use life::products::source::Source;
 use life::routes;
 use life::session::{COOKIE_NAME, UserSession, create_session};
+use life::shopping::types::ShoppingId;
 use life::state::AppState;
+use life::user_id::UserId;
 use sqlx::MySqlPool;
 use tower::ServiceExt;
 
@@ -229,9 +231,13 @@ async fn a_changed_picture_is_served_at_once_and_an_unchanged_one_is_a_304() {
     assert_ne!(new_tag.as_deref(), Some(etag.as_str()));
 }
 
-const SIGNED_IN_USER: &str = "products-http-test";
+const SIGNED_IN_USER: UserId<'static> = UserId::new("products-http-test");
 
-async fn item_for(pool: &MySqlPool, user: &str, name: &str) -> life::inventory::types::ItemId {
+async fn item_for(
+    pool: &MySqlPool,
+    user: UserId<'_>,
+    name: &str,
+) -> life::inventory::types::ItemId {
     sqlx::query("INSERT INTO items (user_id, name, category) VALUES (?, ?, 'appliance')")
         .bind(user)
         .bind(name)
@@ -244,7 +250,7 @@ async fn item_for(pool: &MySqlPool, user: &str, name: &str) -> life::inventory::
 
 async fn purchase_on(
     pool: &MySqlPool,
-    user: &str,
+    user: UserId<'_>,
     item: life::inventory::types::ItemId,
     name: &str,
 ) -> life::purchases::types::PurchaseId {
@@ -294,7 +300,7 @@ async fn a_receipt_can_only_prove_a_live_purchase_of_its_own_item() {
     // The purchase id arrives in a header, so without a check a file could be
     // tied to another user's purchase, another item's, or one in the trash.
     let pool = pool().await;
-    let other = "products-http-test-other";
+    let other = UserId::new("products-http-test-other");
     // No wipe: the tests in this file share a user and run in parallel, and every
     // purchase here hangs off an item made just now.
     let kettle = item_for(&pool, SIGNED_IN_USER, "Kettle").await;
@@ -538,7 +544,7 @@ async fn an_uploaded_picture_must_be_an_image_whatever_it_claims() {
 #[tokio::test]
 async fn a_product_page_shows_my_purchases_and_nobody_elses() {
     let pool = pool().await;
-    let other = "products-http-test-stranger";
+    let other = UserId::new("products-http-test-stranger");
     // Scoped to this test's barcode: a user-wide wipe would delete the
     // purchases of the tests running beside it.
     sqlx::query("DELETE FROM purchases WHERE barcode = '9990000001039'")
@@ -609,7 +615,7 @@ async fn a_scanned_upc_finds_the_product_stored_under_its_ean() {
 /// A stock row holding `quantity` of `unit`, for `user`.
 async fn stock(
     pool: &MySqlPool,
-    user: &str,
+    user: UserId<'_>,
     name: &str,
     quantity: f64,
     unit: Option<&str>,
@@ -637,7 +643,7 @@ async fn using_stock_never_quietly_leaves_the_number_wrong() {
     let eggs = item_for(&pool, SIGNED_IN_USER, "Eggs").await;
     let theirs = stock(
         &pool,
-        "products-http-test-stranger",
+        UserId::new("products-http-test-stranger"),
         "Flour",
         500.0,
         Some("g"),
@@ -675,7 +681,12 @@ async fn someone_elses_item_is_a_dead_end() {
     // Neither a purchase filed against it nor its history: and the history
     // answers as for an unknown id, so it does not reveal that the id exists.
     let pool = pool().await;
-    let theirs = item_for(&pool, "products-http-test-stranger", "Their fridge").await;
+    let theirs = item_for(
+        &pool,
+        UserId::new("products-http-test-stranger"),
+        "Their fridge",
+    )
+    .await;
     let paid = serde_json::json!({ "shop": "Argos", "amount_minor": 100, "currency": "GBP" });
 
     let (status, _) = call(
@@ -758,7 +769,7 @@ async fn an_attachment_is_downloaded_never_rendered() {
 
 /// Put a row on the Buy list the way the app does, by a sync push, and return
 /// the id the buy route takes.
-async fn on_the_list(pool: &MySqlPool, name: &str) -> u64 {
+async fn on_the_list(pool: &MySqlPool, name: &str) -> ShoppingId {
     let ulid = ulid::Ulid::generate().to_string();
     let doc = serde_json::json!({
         "ulid": ulid, "name": name, "quantity": 2.0, "unit": "pots",
@@ -774,6 +785,7 @@ async fn on_the_list(pool: &MySqlPool, name: &str) -> u64 {
         .iter()
         .find(|d| d["ulid"] == ulid.as_str())
         .and_then(|d| d["id"].as_u64())
+        .map(ShoppingId)
         .expect("the pushed row is pulled with its id")
 }
 
@@ -920,8 +932,8 @@ async fn restoring_an_unknown_kind_is_a_400_and_an_unknown_ref_a_404() {
 #[tokio::test]
 async fn somebody_elses_location_is_not_a_place_to_put_things() {
     let pool = pool().await;
-    let other = "products-http-test-loc-other";
-    let insert_loc = |user: &'static str, name: &'static str| {
+    let other = UserId::new("products-http-test-loc-other");
+    let insert_loc = |user: UserId<'static>, name: &'static str| {
         let pool = pool.clone();
         async move {
             sqlx::query("INSERT INTO locations (user_id, kind, name) VALUES (?, 'room', ?)")

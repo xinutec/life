@@ -12,6 +12,7 @@ use crate::purchases::repo as purchases_repo;
 use crate::recipes::repo as recipes_repo;
 use crate::shopping::repo as shopping_repo;
 use crate::todo::repo as todo_repo;
+use crate::user_id::UserId;
 use crate::wellbeing::repo as wellbeing_repo;
 
 #[derive(sqlx::FromRow)]
@@ -33,7 +34,7 @@ impl Row {
 }
 
 /// Newest deletion first.
-pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<TrashEntry>> {
+pub async fn list(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<TrashEntry>> {
     let queries: [(TrashKind, &str); 8] = [
         (
             TrashKind::Item,
@@ -97,7 +98,12 @@ pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<TrashEntry>> {
 }
 
 /// False for an unknown ref, a row not deleted, or a malformed id.
-pub async fn restore(pool: &MySqlPool, user_id: &str, kind: TrashKind, r: &str) -> Result<bool> {
+pub async fn restore(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    kind: TrashKind,
+    r: &str,
+) -> Result<bool> {
     match kind {
         TrashKind::Item => match r.parse::<u64>() {
             Ok(id) => inventory_repo::restore_item(pool, user_id, id.into()).await,
@@ -108,7 +114,7 @@ pub async fn restore(pool: &MySqlPool, user_id: &str, kind: TrashKind, r: &str) 
             Err(_) => Ok(false),
         },
         TrashKind::Recipe => match r.parse::<u64>() {
-            Ok(id) => recipes_repo::restore_recipe(pool, user_id, id).await,
+            Ok(id) => recipes_repo::restore_recipe(pool, user_id, id.into()).await,
             Err(_) => Ok(false),
         },
         TrashKind::Shopping => shopping_repo::restore(pool, user_id, r).await,

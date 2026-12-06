@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use crate::session::AuthUser;
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 /// `kind` is "nav" or "tap"; a tap's `label` is the control's visible text.
 #[derive(Debug, Deserialize, TS)]
@@ -87,7 +88,7 @@ pub fn sanitise(e: &TelemetryEvent) -> Sanitised {
 /// Public for its test: the endpoint swallows write failures.
 pub async fn store(
     pool: &sqlx::MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     events: &[(Sanitised, i64)],
 ) -> sqlx::Result<()> {
     if events.is_empty() {
@@ -134,7 +135,7 @@ pub async fn record(
     }
 
     // Logged at error: an empty table would read as "nobody used the app".
-    if let Err(e) = store(&app.pool, &user.user_id, &rows).await {
+    if let Err(e) = store(&app.pool, user.id(), &rows).await {
         tracing::error!(
             user = %user.user_id,
             events = rows.len(),

@@ -9,6 +9,7 @@ use life::inventory::types::{ItemCategory, NewItem};
 use life::recipes::cooking::{LineOutcome, Take, Untouched};
 use life::recipes::repo;
 use life::recipes::types::{NewRecipe, RecipeIngredient};
+use life::user_id::UserId;
 
 async fn connect() -> sqlx::MySqlPool {
     let url = common::test_db_url();
@@ -45,7 +46,7 @@ fn ing(name: &str, quantity: Option<f64>, unit: Option<&str>) -> RecipeIngredien
 #[tokio::test]
 async fn cooking_takes_the_recipe_out_of_the_cupboard() {
     let pool = connect().await;
-    let user = "test-user-cook";
+    let user = UserId::new("test-user-cook");
     for sql in [
         "DELETE FROM items WHERE user_id = ?",
         "DELETE FROM recipes WHERE user_id = ?",
@@ -150,7 +151,7 @@ async fn cooking_takes_the_recipe_out_of_the_cupboard() {
 #[tokio::test]
 async fn cooking_never_leaves_a_negative_amount() {
     let pool = connect().await;
-    let user = "test-user-cook-short";
+    let user = UserId::new("test-user-cook-short");
     for sql in [
         "DELETE FROM items WHERE user_id = ?",
         "DELETE FROM recipes WHERE user_id = ?",
@@ -207,7 +208,10 @@ async fn cooking_never_leaves_a_negative_amount() {
 #[tokio::test]
 async fn you_cannot_cook_someone_elses_recipe() {
     let pool = connect().await;
-    let (mine, theirs) = ("test-user-cook-mine", "test-user-cook-theirs");
+    let (mine, theirs) = (
+        UserId::new("test-user-cook-mine"),
+        UserId::new("test-user-cook-theirs"),
+    );
     for u in [mine, theirs] {
         sqlx::query("DELETE FROM recipes WHERE user_id = ?")
             .bind(u)

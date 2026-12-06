@@ -20,11 +20,15 @@ pub struct RecipeIngredient {
     pub unit: Option<String>,
 }
 
+crate::row_id! {
+    /// `recipes.id`.
+    RecipeId
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Recipe {
-    #[ts(type = "number")]
-    pub id: u64,
+    pub id: RecipeId,
     pub name: String,
     pub instructions: Option<String>,
     pub servings: Option<i32>,

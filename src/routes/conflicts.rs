@@ -1,5 +1,6 @@
 //! The sync-conflict log.
 
+use crate::conflicts::ConflictId;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -14,7 +15,7 @@ pub async fn list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<ConflictEntry>>, AppError> {
-    Ok(Json(repo::list(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list(&app.pool, user.id()).await?))
 }
 
 /// POST /api/conflicts → record a client-detected same-field conflict.
@@ -23,7 +24,7 @@ pub async fn create(
     AuthUser(user): AuthUser,
     Json(body): Json<NewConflict>,
 ) -> Result<StatusCode, AppError> {
-    repo::create(&app.pool, &user.user_id, body).await?;
+    repo::create(&app.pool, user.id(), body).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -31,7 +32,7 @@ pub async fn create(
 pub async fn resolve(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<ConflictId>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(repo::resolve(&app.pool, &user.user_id, id).await?)
+    found_or_404(repo::resolve(&app.pool, user.id(), id).await?)
 }

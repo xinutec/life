@@ -9,6 +9,7 @@ mod common;
 
 use life::db;
 use life::routes::telemetry::{TelemetryEvent, sanitise, store};
+use life::user_id::UserId;
 
 fn event(kind: &str, path: &str, label: Option<&str>, at: i64) -> TelemetryEvent {
     TelemetryEvent {
@@ -28,7 +29,7 @@ async fn a_batch_lands_with_both_clocks_and_survives_a_hostile_batch() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-client-events";
+    let user = UserId::new("test-user-client-events");
     sqlx::query("DELETE FROM client_events WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -132,7 +133,7 @@ async fn an_empty_batch_is_not_an_error() {
     // syntax error, so this is the guard, not a formality.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    store(&pool, "test-user-client-events-empty", &[])
+    store(&pool, UserId::new("test-user-client-events-empty"), &[])
         .await
         .expect("an empty batch must be a no-op");
 }

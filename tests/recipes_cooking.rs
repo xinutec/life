@@ -6,7 +6,7 @@
 use chrono::NaiveDate;
 use life::inventory::types::{ExpiryPrecision, Item, ItemCategory, ItemId};
 use life::recipes::cooking::{CookedLine, LineOutcome, Take, Untouched, plan, taken_per_row};
-use life::recipes::types::{Recipe, RecipeIngredient};
+use life::recipes::types::{Recipe, RecipeId, RecipeIngredient};
 
 fn item(id: u64, name: &str, quantity: Option<f64>, unit: Option<&str>) -> Item {
     Item {
@@ -42,7 +42,7 @@ fn ing(name: &str, quantity: Option<f64>, unit: Option<&str>) -> RecipeIngredien
 
 fn recipe(ingredients: Vec<RecipeIngredient>) -> Recipe {
     Recipe {
-        id: 1,
+        id: RecipeId(1),
         name: "Test bake".into(),
         instructions: None,
         servings: None,

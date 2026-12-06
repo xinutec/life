@@ -27,7 +27,7 @@ pub async fn me(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Me>, AppError> {
-    let nextcloud = credentials::status(&app.pool, &user.user_id).await?;
+    let nextcloud = credentials::status(&app.pool, user.id()).await?;
     Ok(Json(Me {
         avatar_url: format!("{}/avatar/{}/64", app.cfg.nc_base_url, user.user_id),
         user_id: user.user_id,

@@ -12,6 +12,7 @@ use chrono::{TimeZone, Utc};
 use life::db;
 use life::sync::repo::{self as sync_repo, PushError};
 use life::sync::types::{PushEntry, WellbeingDoc};
+use life::user_id::UserId;
 
 /// Both readings are in tenths (10..50, half-points): 20 is a 2, 35 a 3.5.
 fn wellbeing(ulid: &str, score_tenths: u8, energy_tenths: Option<u8>) -> WellbeingDoc {
@@ -48,7 +49,7 @@ async fn invalid_readings_are_rejected_and_nothing_is_stored() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-push-validation";
+    let user = UserId::new("test-user-push-validation");
     sqlx::query("DELETE FROM wellbeing WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

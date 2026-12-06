@@ -1,5 +1,6 @@
 //! Persistence for recipes and their ingredients.
 
+use crate::recipes::types::RecipeId;
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -10,10 +11,11 @@ use super::types::{NewRecipe, Recipe, RecipeIngredient};
 use crate::inventory::repo as inventory_repo;
 use crate::inventory::types::ItemEvent;
 use crate::products::ids::ProductId;
+use crate::user_id::UserId;
 
 #[derive(sqlx::FromRow)]
 struct RecipeRow {
-    id: u64,
+    id: RecipeId,
     name: String,
     instructions: Option<String>,
     servings: Option<i32>,
@@ -21,7 +23,7 @@ struct RecipeRow {
 
 #[derive(sqlx::FromRow)]
 struct IngredientRow {
-    recipe_id: u64,
+    recipe_id: RecipeId,
     name: String,
     product_id: Option<ProductId>,
     product_name: Option<String>,
@@ -30,7 +32,7 @@ struct IngredientRow {
 }
 
 /// One query per table, grouped in memory.
-pub async fn list_recipes(pool: &MySqlPool, user_id: &str) -> Result<Vec<Recipe>> {
+pub async fn list_recipes(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<Recipe>> {
     let recipe_rows: Vec<RecipeRow> = sqlx::query_as(
         "SELECT id, name, instructions, servings FROM recipes \
          WHERE user_id = ? AND deleted_at IS NULL ORDER BY name",
@@ -51,7 +53,7 @@ pub async fn list_recipes(pool: &MySqlPool, user_id: &str) -> Result<Vec<Recipe>
     .fetch_all(pool)
     .await?;
 
-    let mut by_recipe: HashMap<u64, Vec<RecipeIngredient>> = HashMap::new();
+    let mut by_recipe: HashMap<RecipeId, Vec<RecipeIngredient>> = HashMap::new();
     for r in ing_rows {
         by_recipe
             .entry(r.recipe_id)
@@ -77,7 +79,11 @@ pub async fn list_recipes(pool: &MySqlPool, user_id: &str) -> Result<Vec<Recipe>
         .collect())
 }
 
-pub async fn get_recipe(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<Recipe>> {
+pub async fn get_recipe(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    id: RecipeId,
+) -> Result<Option<Recipe>> {
     let recipe: Option<RecipeRow> = sqlx::query_as(
         "SELECT id, name, instructions, servings FROM recipes \
          WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
@@ -118,7 +124,11 @@ pub async fn get_recipe(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Opti
     }))
 }
 
-pub async fn create_recipe(pool: &MySqlPool, user_id: &str, new: NewRecipe) -> Result<Recipe> {
+pub async fn create_recipe(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    new: NewRecipe,
+) -> Result<Recipe> {
     let mut tx = pool.begin().await?;
     let res = sqlx::query(
         "INSERT INTO recipes (user_id, name, instructions, servings) VALUES (?, ?, ?, ?)",
@@ -129,7 +139,7 @@ pub async fn create_recipe(pool: &MySqlPool, user_id: &str, new: NewRecipe) -> R
     .bind(new.servings)
     .execute(&mut *tx)
     .await?;
-    let id = res.last_insert_id();
+    let id = RecipeId(res.last_insert_id());
 
     for (i, ing) in new.ingredients.iter().enumerate() {
         sqlx::query(
@@ -157,8 +167,8 @@ pub async fn create_recipe(pool: &MySqlPool, user_id: &str, new: NewRecipe) -> R
 /// this user's has that id.
 pub async fn update_recipe(
     pool: &MySqlPool,
-    user_id: &str,
-    id: u64,
+    user_id: UserId<'_>,
+    id: RecipeId,
     new: NewRecipe,
 ) -> Result<Option<Recipe>> {
     let mut tx = pool.begin().await?;
@@ -210,8 +220,8 @@ pub async fn update_recipe(
 /// recipe.
 pub async fn cook_recipe(
     pool: &MySqlPool,
-    user_id: &str,
-    id: u64,
+    user_id: UserId<'_>,
+    id: RecipeId,
 ) -> Result<Option<Vec<CookedLine>>> {
     let Some(recipe) = get_recipe(pool, user_id, id).await? else {
         return Ok(None);
@@ -246,7 +256,7 @@ pub async fn cook_recipe(
 }
 
 /// A tombstone, restorable; the ingredients stay.
-pub async fn delete_recipe(pool: &MySqlPool, user_id: &str, id: u64) -> Result<bool> {
+pub async fn delete_recipe(pool: &MySqlPool, user_id: UserId<'_>, id: RecipeId) -> Result<bool> {
     let res = sqlx::query(
         "UPDATE recipes SET deleted_at = NOW() \
          WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
@@ -258,7 +268,7 @@ pub async fn delete_recipe(pool: &MySqlPool, user_id: &str, id: u64) -> Result<b
     Ok(res.rows_affected() > 0)
 }
 
-pub async fn restore_recipe(pool: &MySqlPool, user_id: &str, id: u64) -> Result<bool> {
+pub async fn restore_recipe(pool: &MySqlPool, user_id: UserId<'_>, id: RecipeId) -> Result<bool> {
     let res = sqlx::query(
         "UPDATE recipes SET deleted_at = NULL \
          WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL",

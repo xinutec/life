@@ -41,11 +41,15 @@ str_enum! {
         Low => "low",
     }
 }
+crate::row_id! {
+    /// `todos.id`.
+    TodoId
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, TS, sqlx::FromRow)]
 #[ts(export)]
 pub struct Todo {
-    #[ts(type = "number")]
-    pub id: u64,
+    pub id: TodoId,
     pub title: String,
     #[serde(rename = "type")]
     pub todo_type: TodoType,

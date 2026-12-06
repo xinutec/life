@@ -16,7 +16,7 @@ pub async fn list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<TrashEntry>>, AppError> {
-    Ok(Json(repo::list(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list(&app.pool, user.id()).await?))
 }
 
 /// POST /api/trash/{kind}/{ref}/restore → 204, or 404 if nothing was restored.
@@ -26,5 +26,5 @@ pub async fn restore(
     Path((kind, r)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
     let kind = TrashKind::from_str(&kind).map_err(AppError::BadRequest)?;
-    found_or_404(repo::restore(&app.pool, &user.user_id, kind, &r).await?)
+    found_or_404(repo::restore(&app.pool, user.id(), kind, &r).await?)
 }

@@ -8,6 +8,7 @@ use super::types::{NewPurchase, Purchase, PurchaseId};
 use crate::inventory::types::ItemId;
 use crate::products::ids::ProductId;
 use crate::products::prices::{UnitMeasure, UnitPrice};
+use crate::user_id::UserId;
 
 /// What the buy-list row knows, copied rather than typed.
 pub struct BoughtItem<'a> {
@@ -23,7 +24,7 @@ pub struct BoughtItem<'a> {
 /// Validates rather than coerces: a stored "-5" would pass for a real price.
 pub async fn record(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item: &BoughtItem<'_>,
     p: &NewPurchase,
 ) -> Result<PurchaseId> {
@@ -85,7 +86,11 @@ pub fn bought_at(on: Option<chrono::NaiveDate>, now: DateTime<Utc>) -> Result<Da
 
 /// One cupboard item's purchases, newest first: the only way to reach one made
 /// from a hand-typed row, which has no product (0044).
-pub async fn for_item(pool: &MySqlPool, user_id: &str, item_id: ItemId) -> Result<Vec<Purchase>> {
+pub async fn for_item(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    item_id: ItemId,
+) -> Result<Vec<Purchase>> {
     let rows = sqlx::query_as::<_, Purchase>(
         "SELECT id, item_id, product_id, barcode, name, shop, amount_minor, currency, \
          quantity, unit, bought_at, warranty_months FROM purchases \
@@ -102,7 +107,7 @@ pub async fn for_item(pool: &MySqlPool, user_id: &str, item_id: ItemId) -> Resul
 /// To the trash (0048). Scoped on `item_id` too.
 pub async fn remove(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item_id: ItemId,
     id: PurchaseId,
 ) -> Result<bool> {
@@ -118,7 +123,7 @@ pub async fn remove(
     Ok(res.rows_affected() > 0)
 }
 
-pub async fn restore(pool: &MySqlPool, user_id: &str, id: PurchaseId) -> Result<bool> {
+pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, id: PurchaseId) -> Result<bool> {
     let res = sqlx::query(
         "UPDATE purchases SET deleted_at = NULL \
          WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL",
@@ -160,7 +165,7 @@ fn per_unit(amount_minor: i64, quantity: Option<f64>, unit: Option<&str>) -> Opt
 /// item (0043), or a purchase from before the link, is found by its barcode.
 pub async fn history(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     product_id: Option<ProductId>,
     barcode: Option<&str>,
 ) -> Result<Vec<Purchase>> {

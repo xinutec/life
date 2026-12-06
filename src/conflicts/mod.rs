@@ -18,12 +18,16 @@ str_enum! {
         Wellbeing => "wellbeing",
     }
 }
+crate::row_id! {
+    /// `sync_conflicts.id`.
+    ConflictId
+}
+
 /// `mine` and `theirs` are JSON-encoded by the client, so they round-trip exactly.
 #[derive(Debug, Clone, Serialize, TS, sqlx::FromRow)]
 #[ts(export)]
 pub struct ConflictEntry {
-    #[ts(type = "number")]
-    pub id: u64,
+    pub id: ConflictId,
     pub kind: ConflictKind,
     pub ulid: String,
     pub field: String,

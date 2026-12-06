@@ -9,6 +9,7 @@ use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, TodoDoc};
 use life::todo::repo;
 use life::todo::types::{NewTodo, TodoPriority, TodoStatus, TodoType, UpdateTodo};
+use life::user_id::UserId;
 
 fn date(y: i32, m: u32, d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, d).unwrap()
@@ -20,7 +21,7 @@ async fn todo_crud_and_sync_against_real_db() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-todo";
+    let user = UserId::new("test-user-todo");
     sqlx::query("DELETE FROM todos WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -178,7 +179,7 @@ async fn patch_leaves_absent_fields_alone_and_clears_on_null() {
     let url = common::test_db_url();
     let pool = db::connect(&url).await.unwrap();
     db::migrate(&pool).await.unwrap();
-    let user = "patch-partial-user";
+    let user = UserId::new("patch-partial-user");
     sqlx::query("DELETE FROM todos WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -266,7 +267,7 @@ async fn patch_does_not_revert_a_concurrent_write_to_an_untouched_field() {
     let url = common::test_db_url();
     let pool = db::connect(&url).await.unwrap();
     db::migrate(&pool).await.unwrap();
-    const USER: &str = "patch-race-user";
+    const USER: UserId<'static> = UserId::new("patch-race-user");
     sqlx::query("DELETE FROM todos WHERE user_id = ?")
         .bind(USER)
         .execute(&pool)

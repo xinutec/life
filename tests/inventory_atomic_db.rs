@@ -8,8 +8,9 @@ mod common;
 use life::db;
 use life::inventory::repo;
 use life::inventory::types::{ItemCategory, ItemId, LocationId, NewItem};
+use life::user_id::UserId;
 
-const USER: &str = "test-user-history-refused";
+const USER: UserId<'static> = UserId::new("test-user-history-refused");
 
 /// Both tests create and drop triggers on `item_history`, and DDL on a table
 /// deadlocks against open transactions on it (a metadata-lock deadlock, error
@@ -129,7 +130,7 @@ async fn no_item_change_outlives_its_history_row() {
 #[tokio::test]
 async fn a_buy_that_cannot_record_its_item_leaves_the_row_on_the_list() {
     let _ddl = DDL.lock().await;
-    const BUYER: &str = "test-user-history-refused-buy";
+    const BUYER: UserId<'static> = UserId::new("test-user-history-refused-buy");
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
     for sql in [

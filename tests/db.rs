@@ -5,6 +5,7 @@ mod common;
 use life::db;
 use life::inventory::repo;
 use life::inventory::types::{ItemCategory, LocationKind, NewItem, NewLocation};
+use life::user_id::UserId;
 
 fn loc(
     kind: LocationKind,
@@ -29,7 +30,7 @@ async fn inventory_crud_against_real_db() {
     db::migrate(&pool).await.expect("migrate");
 
     // Isolate this test's rows.
-    let user = "test-user-inventory";
+    let user = UserId::new("test-user-inventory");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

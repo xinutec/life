@@ -10,6 +10,7 @@ mod test_config;
 mod common;
 
 use life::db;
+use life::user_id::UserId;
 use life::wellbeing::suggest;
 use life::wellbeing::suggest::EmotionCandidate;
 use life::wellbeing::suggest_store;
@@ -31,7 +32,7 @@ fn vocab() -> Vec<String> {
 static QUEUE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Both tables are pure derived data, so a test owns its user's rows outright.
-async fn wipe(pool: &sqlx::MySqlPool, user: &str) {
+async fn wipe(pool: &sqlx::MySqlPool, user: UserId<'_>) {
     sqlx::query("DELETE FROM emotion_jobs WHERE user_id = ?")
         .bind(user)
         .execute(pool)
@@ -51,7 +52,7 @@ async fn suggestion_cache_and_queue_against_real_db() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-emotion-suggest";
+    let user = UserId::new("test-user-emotion-suggest");
     let ulid = "01J0000000000000000000TEST";
     wipe(&pool, user).await;
 
@@ -202,7 +203,7 @@ async fn fetch_examples_excludes_today_to_keep_the_prefix_stable() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-emotion-cutoff";
+    let user = UserId::new("test-user-emotion-cutoff");
     sqlx::query("DELETE FROM wellbeing WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -259,7 +260,7 @@ async fn a_claimed_job_reads_as_being_worked_until_the_claim_goes_stale() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-emotion-beingworked";
+    let user = UserId::new("test-user-emotion-beingworked");
     let ulid = "01J0000000000000000000WORK";
     wipe(&pool, user).await;
 
@@ -325,7 +326,7 @@ async fn the_picker_vocabulary_is_remembered_and_replaced_in_place() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-vocabulary";
+    let user = UserId::new("test-user-vocabulary");
     sqlx::query("DELETE FROM emotion_vocabulary WHERE user_id LIKE 'test-user-vocab%'")
         .execute(&pool)
         .await
@@ -348,7 +349,7 @@ async fn the_picker_vocabulary_is_remembered_and_replaced_in_place() {
         .await
         .unwrap()
         .expect("a vocabulary");
-    assert_eq!(who, user);
+    assert_eq!(UserId::new(&who), user);
     // Order is part of the value: the prompt is built from it verbatim, and a
     // different order is a different cache key.
     assert_eq!(
@@ -427,7 +428,7 @@ async fn simultaneous_first_asks_share_one_job() {
     let url = common::test_db_url();
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-emotion-race";
+    let user = UserId::new("test-user-emotion-race");
     let ulid = "01J0000000000000000000RACE";
     wipe(&pool, user).await;
 
@@ -459,7 +460,7 @@ async fn a_rewording_mid_completion_keeps_its_new_job() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-emotion-reword-race";
+    let user = UserId::new("test-user-emotion-reword-race");
     let ulid = "01J0000000000000000000RACE";
     wipe(&pool, user).await;
     store::enqueue(&pool, user, ulid, "hash-old", &prompt("old"), &vocab())

@@ -37,7 +37,7 @@ pub async fn pull_shopping(
     Query(q): Query<PullQuery>,
 ) -> Result<Json<PullResponse<ShoppingDoc>>, AppError> {
     let limit = q.limit.clamp(1, 1000);
-    let res = repo::pull_shopping(&app.pool, &user.user_id, q.since, limit).await?;
+    let res = repo::pull_shopping(&app.pool, user.id(), q.since, limit).await?;
     tracing::debug!(
         user = %user.user_id,
         since = q.since,
@@ -56,7 +56,7 @@ pub async fn push_shopping(
 ) -> Result<Json<Vec<ShoppingDoc>>, AppError> {
     let Json(entries) = payload.map_err(refused)?;
     let pushed = entries.len();
-    let conflicts = repo::push_shopping(&app.pool, &user.user_id, entries).await?;
+    let conflicts = repo::push_shopping(&app.pool, user.id(), entries).await?;
     tracing::debug!(user = %user.user_id, pushed, conflicts = conflicts.len(), "sync push shopping");
     Ok(Json(conflicts))
 }
@@ -67,7 +67,7 @@ pub async fn pull_todo(
     Query(q): Query<PullQuery>,
 ) -> Result<Json<PullResponse<TodoDoc>>, AppError> {
     let limit = q.limit.clamp(1, 1000);
-    let res = repo::pull_todo(&app.pool, &user.user_id, q.since, limit).await?;
+    let res = repo::pull_todo(&app.pool, user.id(), q.since, limit).await?;
     tracing::debug!(
         user = %user.user_id,
         since = q.since,
@@ -85,7 +85,7 @@ pub async fn push_todo(
 ) -> Result<Json<Vec<TodoDoc>>, AppError> {
     let Json(entries) = payload.map_err(refused)?;
     let pushed = entries.len();
-    let conflicts = repo::push_todo(&app.pool, &user.user_id, entries).await?;
+    let conflicts = repo::push_todo(&app.pool, user.id(), entries).await?;
     tracing::debug!(user = %user.user_id, pushed, conflicts = conflicts.len(), "sync push todo");
     Ok(Json(conflicts))
 }
@@ -96,7 +96,7 @@ pub async fn pull_todo_link(
     Query(q): Query<PullQuery>,
 ) -> Result<Json<PullResponse<TodoLinkDoc>>, AppError> {
     let limit = q.limit.clamp(1, 1000);
-    let res = repo::pull_todo_link(&app.pool, &user.user_id, q.since, limit).await?;
+    let res = repo::pull_todo_link(&app.pool, user.id(), q.since, limit).await?;
     tracing::debug!(
         user = %user.user_id,
         since = q.since,
@@ -114,7 +114,7 @@ pub async fn push_todo_link(
 ) -> Result<Json<Vec<TodoLinkDoc>>, AppError> {
     let Json(entries) = payload.map_err(refused)?;
     let pushed = entries.len();
-    let conflicts = repo::push_todo_link(&app.pool, &user.user_id, entries).await?;
+    let conflicts = repo::push_todo_link(&app.pool, user.id(), entries).await?;
     tracing::debug!(user = %user.user_id, pushed, conflicts = conflicts.len(), "sync push todo-link");
     Ok(Json(conflicts))
 }
@@ -125,7 +125,7 @@ pub async fn pull_wellbeing(
     Query(q): Query<PullQuery>,
 ) -> Result<Json<PullResponse<WellbeingDoc>>, AppError> {
     let limit = q.limit.clamp(1, 1000);
-    let res = repo::pull_wellbeing(&app.pool, &user.user_id, q.since, limit).await?;
+    let res = repo::pull_wellbeing(&app.pool, user.id(), q.since, limit).await?;
     tracing::debug!(
         user = %user.user_id,
         since = q.since,
@@ -143,7 +143,7 @@ pub async fn push_wellbeing(
 ) -> Result<Json<Vec<WellbeingDoc>>, AppError> {
     let Json(entries) = payload.map_err(refused)?;
     let pushed = entries.len();
-    let conflicts = repo::push_wellbeing(&app.pool, &user.user_id, entries).await?;
+    let conflicts = repo::push_wellbeing(&app.pool, user.id(), entries).await?;
     tracing::debug!(user = %user.user_id, pushed, conflicts = conflicts.len(), "sync push wellbeing");
     Ok(Json(conflicts))
 }

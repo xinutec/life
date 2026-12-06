@@ -13,6 +13,7 @@ use sqlx::MySqlPool;
 
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -28,6 +29,13 @@ pub const COOKIE_NAME: &str = "session";
 pub struct UserSession {
     pub user_id: String,
     pub display_name: String,
+}
+
+impl UserSession {
+    /// The owner every per-user query keys on.
+    pub fn id(&self) -> UserId<'_> {
+        UserId::new(&self.user_id)
+    }
 }
 
 /// Kept apart, as a bare 401 hides four stories; only expiry is routine.
@@ -88,7 +96,7 @@ pub async fn create_session(pool: &MySqlPool, secret: &str, user: &UserSession) 
     let expires = (Utc::now() + Duration::days(SESSION_TTL_DAYS)).naive_utc();
     sqlx::query("INSERT INTO sessions (id, user_id, display_name, expires_at) VALUES (?, ?, ?, ?)")
         .bind(&id)
-        .bind(&user.user_id)
+        .bind(user.id())
         .bind(&user.display_name)
         .bind(expires)
         .execute(pool)

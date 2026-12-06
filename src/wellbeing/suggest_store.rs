@@ -1,6 +1,7 @@
 //! Emotion suggestions: the per-check-in cache and the queue the Mac's worker
 //! drains. Never talks to a model; the queue holds work for a worker not yet up.
 
+use crate::user_id::UserId;
 use sqlx::MySqlPool;
 
 /// After this a claim is retried, so a dead worker costs one window. Well over the
@@ -34,7 +35,11 @@ pub struct Job {
 }
 
 /// The last suggestions for a check-in, whatever wording produced them.
-pub async fn cached(pool: &MySqlPool, user_id: &str, ulid: &str) -> sqlx::Result<Option<Cached>> {
+pub async fn cached(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    ulid: &str,
+) -> sqlx::Result<Option<Cached>> {
     let row: Option<(String, serde_json::Value)> = sqlx::query_as(
         "SELECT note_hash, tokens FROM emotion_suggestions WHERE user_id = ? AND ulid = ?",
     )
@@ -55,7 +60,7 @@ pub async fn cached(pool: &MySqlPool, user_id: &str, ulid: &str) -> sqlx::Result
 /// each ask would otherwise rebuild a prompt thousands of tokens long.
 pub async fn pending_for(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     ulid: &str,
     note_hash: &str,
 ) -> sqlx::Result<Option<Queued>> {
@@ -81,7 +86,7 @@ pub async fn pending_for(
 /// wording replaces the job, clock included.
 pub async fn enqueue(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     ulid: &str,
     note_hash: &str,
     prompt: &serde_json::Value,
@@ -225,7 +230,7 @@ pub async fn complete(
 /// For rebuilding the day's prompt later (0038); a cache, never an authority.
 pub async fn remember_vocabulary(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     candidates: &[crate::wellbeing::suggest::EmotionCandidate],
 ) -> sqlx::Result<()> {
     sqlx::query(

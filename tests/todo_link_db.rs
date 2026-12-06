@@ -6,6 +6,7 @@ mod common;
 use life::db;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, TodoLinkDoc};
+use life::user_id::UserId;
 
 fn link(ulid: &str, from: &str, kind: &str, target_kind: &str, target_ref: &str) -> TodoLinkDoc {
     TodoLinkDoc {
@@ -28,7 +29,7 @@ fn fresh(doc: TodoLinkDoc) -> PushEntry<TodoLinkDoc> {
 }
 
 /// The links a device pulling from scratch would show.
-async fn live(pool: &sqlx::MySqlPool, user: &str) -> Vec<TodoLinkDoc> {
+async fn live(pool: &sqlx::MySqlPool, user: UserId<'_>) -> Vec<TodoLinkDoc> {
     sync_repo::pull_todo_link(pool, user, 0, 100)
         .await
         .unwrap()
@@ -44,7 +45,7 @@ async fn links_are_added_removed_and_pulled_with_their_tombstones() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-todo-link";
+    let user = UserId::new("test-user-todo-link");
     sqlx::query("DELETE FROM todo_links WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -111,7 +112,7 @@ async fn duplicate_edges_from_two_devices_are_deduped_on_push() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-todo-link-dupe";
+    let user = UserId::new("test-user-todo-link-dupe");
     sqlx::query("DELETE FROM todo_links WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

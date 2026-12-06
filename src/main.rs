@@ -1,6 +1,7 @@
 //! life's backend: config, database, migrations, serve.
 
 use anyhow::Result;
+use life::user_id::UserId;
 use life::wellbeing::{suggest, suggest_store};
 use life::{config::Config, db, routes, state::AppState, sync};
 use tracing_subscriber::EnvFilter;
@@ -107,7 +108,8 @@ async fn warm_the_day(app: &AppState) -> anyhow::Result<bool> {
     let Some((user_id, candidates)) = suggest_store::latest_vocabulary(&app.pool).await? else {
         return Ok(false);
     };
-    let examples = suggest::fetch_examples(&app.pool, &user_id, suggest::MAX_EXAMPLES).await?;
+    let examples =
+        suggest::fetch_examples(&app.pool, UserId::new(&user_id), suggest::MAX_EXAMPLES).await?;
     app.request_warm(suggest::build_system(&candidates, &examples));
     Ok(true)
 }

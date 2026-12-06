@@ -4,6 +4,7 @@
 //! teaches their calibration (*Low*, not *Grief*), which roughly doubled
 //! agreement; [`filter_suggestions`] drops anything outside the candidates.
 
+use crate::user_id::UserId;
 use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -131,7 +132,7 @@ pub fn note_hash(note: &str) -> String {
 /// set deterministic.
 pub async fn fetch_examples(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     limit: u32,
 ) -> sqlx::Result<Vec<EmotionExample>> {
     let rows: Vec<(String, String)> = sqlx::query_as(

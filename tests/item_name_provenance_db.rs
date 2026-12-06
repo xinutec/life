@@ -10,6 +10,7 @@ use life::db;
 use life::inventory::repo;
 use life::inventory::types::{ItemCategory, ItemNameSource, NewItem};
 use life::products::ids::ProductId;
+use life::user_id::UserId;
 
 async fn product(pool: &sqlx::MySqlPool, barcode: &str, name: &str) -> ProductId {
     sqlx::query("INSERT INTO products (barcode, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)")
@@ -54,7 +55,7 @@ fn renamed(name: &str, product_id: Option<ProductId>) -> NewItem {
 async fn a_typed_name_outranks_the_catalogue_but_a_left_alone_one_follows_it() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-item-names";
+    let user = UserId::new("test-user-item-names");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -164,7 +165,7 @@ async fn an_override_survives_a_save_that_says_nothing_and_is_cleared_by_one_tha
     // any re-save. Clearing an override is therefore its own explicit act.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-item-names-unoverride";
+    let user = UserId::new("test-user-item-names-unoverride");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -241,7 +242,7 @@ async fn the_trash_shows_an_item_under_the_name_it_was_last_seen_under() {
     // cannot find.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-item-names-trash";
+    let user = UserId::new("test-user-item-names-trash");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -293,7 +294,7 @@ async fn the_trash_shows_an_item_under_the_name_it_was_last_seen_under() {
 async fn a_save_does_not_revert_a_concurrent_rename() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    const USER: &str = "test-user-item-race";
+    const USER: UserId<'static> = UserId::new("test-user-item-race");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(USER)
         .execute(&pool)

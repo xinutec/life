@@ -8,6 +8,7 @@ use chrono::{TimeZone, Utc};
 use life::db;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, WellbeingDoc};
+use life::user_id::UserId;
 use life::wellbeing::repo as wellbeing_repo;
 
 /// `score` is in tenths (10..50, a half-point apart) — 20 is a 2, 35 a 3.5.
@@ -31,7 +32,7 @@ async fn wellbeing_sync_and_restore_against_real_db() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-wellbeing";
+    let user = UserId::new("test-user-wellbeing");
     sqlx::query("DELETE FROM wellbeing WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -155,7 +156,7 @@ async fn half_steps_round_trip_through_the_db() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-wellbeing-half";
+    let user = UserId::new("test-user-wellbeing-half");
     sqlx::query("DELETE FROM wellbeing WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -224,7 +225,7 @@ async fn corrupt_emotions_fails_the_pull_loudly() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-wellbeing-corrupt";
+    let user = UserId::new("test-user-wellbeing-corrupt");
     sqlx::query("DELETE FROM wellbeing WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

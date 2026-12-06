@@ -18,6 +18,7 @@ use crate::nextcloud::{identity, login_flow};
 use crate::pending_login::{self, Callback};
 use crate::session::{AuthUser, COOKIE_NAME, UserSession, create_session, destroy_session};
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 /// Outlives the session on purpose: the `sessions` row is the only clock and it
 /// slides on every request. 400 days is the browsers' ceiling.
@@ -226,7 +227,7 @@ pub async fn connect_init(
             }
             match login_flow::poll_once(&http, &init).await {
                 Ok(Some(creds)) => {
-                    match credentials::store(&pool, &user_id, &creds).await {
+                    match credentials::store(&pool, UserId::new(&user_id), &creds).await {
                         Ok(()) => tracing::info!("nc app password linked for {user_id}"),
                         Err(e) => tracing::error!("storing nc creds: {e:#}"),
                     }
@@ -264,6 +265,6 @@ pub async fn connect_status(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<ConnectState>, AppError> {
-    let status = credentials::status(&app.pool, &user.user_id).await?;
+    let status = credentials::status(&app.pool, user.id()).await?;
     Ok(Json(ConnectState { status }))
 }

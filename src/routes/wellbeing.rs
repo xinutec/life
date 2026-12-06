@@ -7,6 +7,7 @@ use axum::http::StatusCode;
 use crate::error::AppError;
 use crate::session::AuthUser;
 use crate::state::AppState;
+use crate::user_id::UserId;
 use crate::wellbeing::suggest::{
     self, EmotionCandidate, Progress, SuggestEmotionsRequest, SuggestEmotionsResponse,
     WarmEmotionsRequest,
@@ -34,10 +35,10 @@ pub async fn suggest_emotions(
         return answer(Vec::new(), Progress::Answered);
     }
 
-    remember_vocabulary(&app, &user.user_id, &body.candidates).await;
+    remember_vocabulary(&app, user.id(), &body.candidates).await;
 
     let hash = suggest::note_hash(note);
-    let cached = suggest_store::cached(&app.pool, &user.user_id, &body.ulid).await?;
+    let cached = suggest_store::cached(&app.pool, user.id(), &body.ulid).await?;
     let fresh = cached.as_ref().is_some_and(|c| c.note_hash == hash);
     let tokens = cached.map(|c| c.tokens).unwrap_or_default();
     if fresh {
@@ -46,20 +47,18 @@ pub async fn suggest_emotions(
 
     // Queued even with no worker, so the answer waits for the next open. Usually
     // already queued: the picker asks every couple of seconds.
-    let queued = match suggest_store::pending_for(&app.pool, &user.user_id, &body.ulid, &hash)
-        .await?
-    {
+    let queued = match suggest_store::pending_for(&app.pool, user.id(), &body.ulid, &hash).await? {
         Some(queued) => queued,
         None => {
             // Fail rather than build on no examples, which would answer worse
             // without saying so.
             let examples =
-                suggest::fetch_examples(&app.pool, &user.user_id, suggest::MAX_EXAMPLES).await?;
+                suggest::fetch_examples(&app.pool, user.id(), suggest::MAX_EXAMPLES).await?;
             let prompt = suggest::build_prompt(&body.candidates, &examples, note);
             let vocabulary: Vec<String> = body.candidates.iter().map(|c| c.token.clone()).collect();
             let queued = suggest_store::enqueue(
                 &app.pool,
-                &user.user_id,
+                user.id(),
                 &body.ulid,
                 &hash,
                 &prompt,
@@ -91,9 +90,9 @@ pub async fn warm_emotions(
     if body.candidates.is_empty() {
         return Ok(StatusCode::NO_CONTENT);
     }
-    remember_vocabulary(&app, &user.user_id, &body.candidates).await;
+    remember_vocabulary(&app, user.id(), &body.candidates).await;
     // Without the examples the prompt would not match the real one.
-    match suggest::fetch_examples(&app.pool, &user.user_id, suggest::MAX_EXAMPLES).await {
+    match suggest::fetch_examples(&app.pool, user.id(), suggest::MAX_EXAMPLES).await {
         Ok(examples) => {
             app.request_warm(suggest::build_system(&body.candidates, &examples));
             Ok(StatusCode::ACCEPTED)
@@ -107,7 +106,7 @@ pub async fn warm_emotions(
 
 /// So the midnight rollover can rebuild this prompt (0038). Best-effort, but
 /// logged.
-async fn remember_vocabulary(app: &AppState, user_id: &str, candidates: &[EmotionCandidate]) {
+async fn remember_vocabulary(app: &AppState, user_id: UserId<'_>, candidates: &[EmotionCandidate]) {
     if let Err(e) = suggest_store::remember_vocabulary(&app.pool, user_id, candidates).await {
         tracing::warn!("could not remember the emotion vocabulary: {e:#}");
     }

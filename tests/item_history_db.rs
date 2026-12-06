@@ -9,6 +9,7 @@ mod common;
 use life::db;
 use life::inventory::repo;
 use life::inventory::types::{ItemCategory, ItemEvent, LocationKind, NewItem, NewLocation};
+use life::user_id::UserId;
 
 fn loc(
     kind: LocationKind,
@@ -30,7 +31,7 @@ async fn an_items_history_reads_back_newest_first_and_says_where() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-item-history";
+    let user = UserId::new("test-user-item-history");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -122,8 +123,8 @@ async fn a_history_is_only_ever_its_owners() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let owner = "test-user-history-owner";
-    let other = "test-user-history-other";
+    let owner = UserId::new("test-user-history-owner");
+    let other = UserId::new("test-user-history-other");
     for u in [owner, other] {
         sqlx::query("DELETE FROM items WHERE user_id = ?")
             .bind(u)
@@ -185,7 +186,7 @@ async fn a_stored_event_outside_the_enum_fails_the_read_loudly() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-history-bad-event";
+    let user = UserId::new("test-user-history-bad-event");
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

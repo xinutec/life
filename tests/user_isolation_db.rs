@@ -12,9 +12,10 @@ use life::sync::types::{PushEntry, ShoppingDoc, TodoDoc, TodoLinkDoc, WellbeingD
 use life::todo::repo as todo_repo;
 use life::trash::TrashKind;
 use life::trash::repo as trash_repo;
+use life::user_id::UserId;
 
-const A: &str = "test-user-iso-a";
-const B: &str = "test-user-iso-b";
+const A: UserId<'static> = UserId::new("test-user-iso-a");
+const B: UserId<'static> = UserId::new("test-user-iso-b");
 
 fn shopping_doc(ulid: &str, name: &str) -> ShoppingDoc {
     ShoppingDoc {

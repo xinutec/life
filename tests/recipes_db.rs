@@ -11,6 +11,7 @@ use life::products::repo as prod_repo;
 use life::recipes::matching::shopping_list;
 use life::recipes::repo;
 use life::recipes::types::{NewRecipe, RecipeIngredient};
+use life::user_id::UserId;
 
 fn ing(name: &str, qty: Option<f64>, unit: Option<&str>) -> RecipeIngredient {
     RecipeIngredient {
@@ -28,7 +29,7 @@ async fn recipe_create_and_shopping_list_against_real_db() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-recipes";
+    let user = UserId::new("test-user-recipes");
     sqlx::query("DELETE FROM recipes WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -120,7 +121,7 @@ async fn recipe_create_and_shopping_list_against_real_db() {
     assert!(
         repo::update_recipe(
             &pool,
-            "someone-else",
+            UserId::new("someone-else"),
             recipe.id,
             NewRecipe {
                 name: "Hijack".into(),
@@ -173,7 +174,7 @@ async fn a_linked_ingredient_matches_stock_by_product_not_by_name() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-recipe-link";
+    let user = UserId::new("test-user-recipe-link");
     let barcode: Barcode = "5099999900040".parse().unwrap();
     for sql in [
         "DELETE FROM recipes WHERE user_id = ?",
@@ -308,8 +309,8 @@ async fn list_recipes_returns_live_recipes_with_their_ingredients() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-recipe-list";
-    let other = "test-user-recipe-list-other";
+    let user = UserId::new("test-user-recipe-list");
+    let other = UserId::new("test-user-recipe-list-other");
     for u in [user, other] {
         sqlx::query("DELETE FROM recipes WHERE user_id = ?")
             .bind(u)

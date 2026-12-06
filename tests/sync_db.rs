@@ -6,6 +6,7 @@ use life::db;
 use life::shopping::repo as shop;
 use life::sync::repo as sync;
 use life::sync::types::{PushEntry, ShoppingDoc};
+use life::user_id::UserId;
 use ulid::Ulid;
 
 fn doc(ulid: &str, name: &str, rev: u64) -> ShoppingDoc {
@@ -30,7 +31,7 @@ async fn shopping_sync_pull_push_conflict_tombstone() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-sync";
+    let user = UserId::new("test-user-sync");
     sqlx::query("DELETE FROM shopping_items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -144,7 +145,7 @@ async fn boot_backfill_gives_pre_sync_rows_an_identity() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-backfill";
+    let user = UserId::new("test-user-backfill");
     sqlx::query("DELETE FROM shopping_items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -200,7 +201,7 @@ async fn boot_backfill_tombstones_duplicate_todo_links() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-link-dedupe";
+    let user = UserId::new("test-user-link-dedupe");
     sqlx::query("DELETE FROM todo_links WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

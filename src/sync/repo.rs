@@ -2,6 +2,8 @@
 //! rev guard, set-only tombstone, commit-ordered revs, validation before writing)
 //! cannot drift between collections (docs/design/sync.md).
 
+use crate::shopping::types::ShoppingId;
+use crate::todo::types::TodoId;
 use anyhow::{Context, Result};
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use sqlx::mysql::MySqlArguments;
@@ -17,6 +19,7 @@ use crate::todo::types::{LinkKind, TargetKind, TodoPriority, TodoStatus, TodoTyp
 use super::types::{
     Checkpoint, PullResponse, PushEntry, ShoppingDoc, TodoDoc, TodoLinkDoc, WellbeingDoc,
 };
+use crate::user_id::UserId;
 
 /// The next revision, inside the caller's transaction: the counter's row lock is
 /// held until commit, so revisions follow commit order and a pull never passes an
@@ -93,7 +96,7 @@ trait SyncSpec {
     /// Land a new row already tombstoned (the to-do-link twin dedupe).
     async fn tombstone_on_insert(
         _tx: &mut MySqlConnection,
-        _user_id: &str,
+        _user_id: UserId<'_>,
         _doc: &Self::Doc,
     ) -> sqlx::Result<bool> {
         Ok(false)
@@ -111,7 +114,7 @@ fn select_list<C: SyncSpec>() -> String {
 /// Documents past the checkpoint, tombstones included, in rev order.
 async fn pull<C: SyncSpec>(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     since: u64,
     limit: u64,
 ) -> Result<PullResponse<C::Doc>> {
@@ -140,7 +143,7 @@ async fn pull<C: SyncSpec>(
 /// Returns the server's doc for each stale change; resolving is the client's job.
 async fn push<C: SyncSpec>(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     entries: Vec<PushEntry<C::Doc>>,
 ) -> Result<Vec<C::Doc>, PushError> {
     // The whole batch first: each entry commits alone, so a late rejection would
@@ -220,7 +223,7 @@ async fn push<C: SyncSpec>(
 
 #[derive(sqlx::FromRow)]
 struct ShoppingDocRow {
-    id: u64,
+    id: ShoppingId,
     ulid: String,
     name: String,
     quantity: Option<f64>,
@@ -325,7 +328,7 @@ pub async fn backfill_shopping(pool: &MySqlPool) -> Result<u64> {
 
 pub async fn pull_shopping(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     since: u64,
     limit: u64,
 ) -> Result<PullResponse<ShoppingDoc>> {
@@ -334,7 +337,7 @@ pub async fn pull_shopping(
 
 pub async fn push_shopping(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     entries: Vec<PushEntry<ShoppingDoc>>,
 ) -> Result<Vec<ShoppingDoc>, PushError> {
     push::<Shopping>(pool, user_id, entries).await
@@ -342,7 +345,7 @@ pub async fn push_shopping(
 
 #[derive(sqlx::FromRow)]
 struct TodoDocRow {
-    id: u64,
+    id: TodoId,
     ulid: String,
     title: String,
     todo_type: TodoType,
@@ -421,7 +424,7 @@ impl SyncSpec for Todo {
 
 pub async fn pull_todo(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     since: u64,
     limit: u64,
 ) -> Result<PullResponse<TodoDoc>> {
@@ -430,7 +433,7 @@ pub async fn pull_todo(
 
 pub async fn push_todo(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     entries: Vec<PushEntry<TodoDoc>>,
 ) -> Result<Vec<TodoDoc>, PushError> {
     push::<Todo>(pool, user_id, entries).await
@@ -498,7 +501,7 @@ impl SyncSpec for TodoLink {
     /// every other sync write.
     async fn tombstone_on_insert(
         tx: &mut MySqlConnection,
-        user_id: &str,
+        user_id: UserId<'_>,
         doc: &TodoLinkDoc,
     ) -> sqlx::Result<bool> {
         let twin: Option<(u64,)> = sqlx::query_as(
@@ -518,7 +521,7 @@ impl SyncSpec for TodoLink {
 
 pub async fn pull_todo_link(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     since: u64,
     limit: u64,
 ) -> Result<PullResponse<TodoLinkDoc>> {
@@ -527,7 +530,7 @@ pub async fn pull_todo_link(
 
 pub async fn push_todo_link(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     entries: Vec<PushEntry<TodoLinkDoc>>,
 ) -> Result<Vec<TodoLinkDoc>, PushError> {
     push::<TodoLink>(pool, user_id, entries).await
@@ -664,7 +667,7 @@ fn check_tenths(what: &str, tenths: u8) -> Result<(), String> {
 
 pub async fn pull_wellbeing(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     since: u64,
     limit: u64,
 ) -> Result<PullResponse<WellbeingDoc>> {
@@ -673,7 +676,7 @@ pub async fn pull_wellbeing(
 
 pub async fn push_wellbeing(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     entries: Vec<PushEntry<WellbeingDoc>>,
 ) -> Result<Vec<WellbeingDoc>, PushError> {
     push::<Wellbeing>(pool, user_id, entries).await

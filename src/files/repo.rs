@@ -6,9 +6,14 @@ use sqlx::MySqlPool;
 use super::types::{FileId, ItemFile};
 use crate::inventory::types::ItemId;
 use crate::purchases::types::PurchaseId;
+use crate::user_id::UserId;
 
 /// Newest first, no blobs.
-pub async fn for_item(pool: &MySqlPool, user_id: &str, item_id: ItemId) -> Result<Vec<ItemFile>> {
+pub async fn for_item(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    item_id: ItemId,
+) -> Result<Vec<ItemFile>> {
     let rows = sqlx::query_as::<_, ItemFile>(
         "SELECT id, item_id, purchase_id, name, mime, size_bytes, created_at \
          FROM item_files WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL \
@@ -24,7 +29,7 @@ pub async fn for_item(pool: &MySqlPool, user_id: &str, item_id: ItemId) -> Resul
 /// `mime` must be the sniffed type.
 pub async fn add(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item_id: ItemId,
     purchase_id: Option<PurchaseId>,
     name: &str,
@@ -50,7 +55,7 @@ pub async fn add(
 /// Scoped on `item_id` too, so another item's file id 404s.
 pub async fn read(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item_id: ItemId,
     id: FileId,
 ) -> Result<Option<(String, String, Vec<u8>)>> {
@@ -67,7 +72,12 @@ pub async fn read(
 }
 
 /// To the trash.
-pub async fn remove(pool: &MySqlPool, user_id: &str, item_id: ItemId, id: FileId) -> Result<bool> {
+pub async fn remove(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    item_id: ItemId,
+    id: FileId,
+) -> Result<bool> {
     let res = sqlx::query(
         "UPDATE item_files SET deleted_at = NOW() \
          WHERE id = ? AND user_id = ? AND item_id = ? AND deleted_at IS NULL",
@@ -80,7 +90,7 @@ pub async fn remove(pool: &MySqlPool, user_id: &str, item_id: ItemId, id: FileId
     Ok(res.rows_affected() > 0)
 }
 
-pub async fn restore(pool: &MySqlPool, user_id: &str, id: FileId) -> Result<bool> {
+pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, id: FileId) -> Result<bool> {
     let res = sqlx::query(
         "UPDATE item_files SET deleted_at = NULL \
          WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL",

@@ -15,6 +15,7 @@ use crate::error::AppError;
 use crate::nextcloud::credentials::{self, Usable};
 use crate::session::AuthUser;
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 /// GET /api/bins → upcoming collections, soonest first; empty without a feed. A
 /// failed fetch is an error: an empty list would say the bins are not going out.
@@ -72,7 +73,7 @@ pub async fn plan_shop_trip(
             "a shop trip carries at most {MAX_ITEMS} items"
         )));
     }
-    let creds = match credentials::for_dav(&app.pool, &user.user_id).await? {
+    let creds = match credentials::for_dav(&app.pool, user.id()).await? {
         Usable::NotLinked => return Err(AppError::NcNotLinked),
         Usable::NeedsReauth => return Err(AppError::NcReauthRequired),
         Usable::Ready(creds) => creds,
@@ -92,10 +93,10 @@ pub async fn plan_shop_trip(
     let dav = Dav::new(&app.http, &app.cfg.nc_base_url, &creds);
     let calendar = match dav.writable_calendar().await {
         Ok(calendar) => calendar,
-        Err(e) => return Err(dav_failed(&app, &user.user_id, e).await),
+        Err(e) => return Err(dav_failed(&app, user.id(), e).await),
     };
     if let Err(e) = dav.put_event(&calendar, &uid, &ics).await {
-        return Err(dav_failed(&app, &user.user_id, e).await);
+        return Err(dav_failed(&app, user.id(), e).await);
     }
     tracing::info!(
         "shop trip written to {} for {}",
@@ -111,7 +112,7 @@ pub async fn plan_shop_trip(
 
 /// Records a rejected password, or /api/me keeps offering a calendar that cannot
 /// be written to.
-async fn dav_failed(app: &AppState, user_id: &str, err: DavError) -> AppError {
+async fn dav_failed(app: &AppState, user_id: UserId<'_>, err: DavError) -> AppError {
     match err {
         DavError::Unauthorized => {
             if let Err(e) = credentials::mark_needs_reauth(&app.pool, user_id).await {

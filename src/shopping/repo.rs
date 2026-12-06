@@ -1,5 +1,6 @@
 //! The Buy list, sync-aware: every write takes a `rev`, and deletes are tombstones.
 
+use crate::shopping::types::ShoppingId;
 use anyhow::Result;
 use sqlx::MySqlPool;
 
@@ -7,9 +8,10 @@ use super::types::ShoppingItem;
 use crate::inventory::repo as inventory_repo;
 use crate::inventory::types::{Item, NewItem};
 use crate::sync::repo::{next_rev, stamp};
+use crate::user_id::UserId;
 
 /// Undone first, then by name.
-pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<ShoppingItem>> {
+pub async fn list(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<ShoppingItem>> {
     let rows: Vec<ShoppingItem> = sqlx::query_as(
         "SELECT id, name, quantity, unit, barcode, category, product_id, done \
          FROM shopping_items \
@@ -21,7 +23,11 @@ pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<ShoppingItem>> 
     Ok(rows)
 }
 
-pub async fn get(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<ShoppingItem>> {
+pub async fn get(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    id: ShoppingId,
+) -> Result<Option<ShoppingItem>> {
     let row: Option<ShoppingItem> = sqlx::query_as(
         "SELECT id, name, quantity, unit, barcode, category, product_id, done \
          FROM shopping_items \
@@ -34,7 +40,7 @@ pub async fn get(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<Shop
     Ok(row)
 }
 
-pub async fn delete(pool: &MySqlPool, user_id: &str, id: u64) -> Result<bool> {
+pub async fn delete(pool: &MySqlPool, user_id: UserId<'_>, id: ShoppingId) -> Result<bool> {
     stamp(pool, |rev| {
         sqlx::query(
             "UPDATE shopping_items SET deleted_at = NOW(), rev = ?, updated_at = NOW() \
@@ -48,7 +54,7 @@ pub async fn delete(pool: &MySqlPool, user_id: &str, id: u64) -> Result<bool> {
 }
 
 /// The one undelete path; a fresh `rev` carries it to every device.
-pub async fn restore(pool: &MySqlPool, user_id: &str, ulid: &str) -> Result<bool> {
+pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, ulid: &str) -> Result<bool> {
     stamp(pool, |rev| {
         sqlx::query(
             "UPDATE shopping_items SET deleted_at = NULL, rev = ?, updated_at = NOW() \
@@ -64,7 +70,7 @@ pub async fn restore(pool: &MySqlPool, user_id: &str, ulid: &str) -> Result<bool
 /// Take a row off the list and into the cupboard, in one transaction with the
 /// row locked: a failure leaves it on the list, and a double tap finds nothing.
 /// `Ok(None)`: no such row.
-pub async fn buy(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<Item>> {
+pub async fn buy(pool: &MySqlPool, user_id: UserId<'_>, id: ShoppingId) -> Result<Option<Item>> {
     let mut tx = pool.begin().await?;
     let rev = next_rev(&mut tx).await?;
     let row: Option<ShoppingItem> = sqlx::query_as(

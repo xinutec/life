@@ -18,6 +18,7 @@ use crate::products::{asda, brandbank, off, repo, shop_cache};
 use crate::purchases::repo as purchases_repo;
 use crate::session::AuthUser;
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 #[derive(Debug, Deserialize)]
 pub struct SearchParams {
@@ -230,12 +231,12 @@ pub async fn product_detail(
     AuthUser(user): AuthUser,
     Path(id): Path<ProductId>,
 ) -> Result<Json<ProductDetail>, AppError> {
-    Ok(Json(build_detail(&app.pool, &user.user_id, id).await?))
+    Ok(Json(build_detail(&app.pool, user.id(), id).await?))
 }
 
 async fn build_detail(
     pool: &sqlx::MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     id: ProductId,
 ) -> Result<ProductDetail, AppError> {
     let product = repo::get_by_id(pool, id).await?.ok_or(AppError::NotFound)?;
@@ -312,7 +313,7 @@ pub async fn reconcile(
     };
     repo::reconcile(&app.pool, id, picture, &fields).await?;
     tracing::info!(product = %id, decisions = total, "product reconciled");
-    Ok(Json(build_detail(&app.pool, &user.user_id, id).await?))
+    Ok(Json(build_detail(&app.pool, user.id(), id).await?))
 }
 
 /// A source's picture comes through the SSRF-gated fetch the import uses; `user`
@@ -582,7 +583,7 @@ pub async fn submit_facts(
         dietary = facts.dietary.len(),
         "asda page fetched + stored"
     );
-    build_detail(&app.pool, &user.user_id, id).await.map(Json)
+    build_detail(&app.pool, user.id(), id).await.map(Json)
 }
 
 /// GET /api/products/id/{id}/image → any product's picture by id; the only route

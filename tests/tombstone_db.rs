@@ -10,8 +10,9 @@ use chrono::{TimeZone, Utc};
 use life::db;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, TodoDoc, TodoLinkDoc, WellbeingDoc};
+use life::user_id::UserId;
 
-const USER: &str = "test-user-tombstone";
+const USER: UserId<'static> = UserId::new("test-user-tombstone");
 
 fn todo_doc(ulid: &str, rev: u64, deleted: bool) -> TodoDoc {
     TodoDoc {

@@ -4,6 +4,7 @@ mod common;
 
 use life::conflicts::{ConflictKind, NewConflict, repo};
 use life::db;
+use life::user_id::UserId;
 
 #[tokio::test]
 async fn conflict_report_list_resolve_roundtrip() {
@@ -11,7 +12,7 @@ async fn conflict_report_list_resolve_roundtrip() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "test-user-conflicts";
+    let user = UserId::new("test-user-conflicts");
     sqlx::query("DELETE FROM sync_conflicts WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -73,6 +74,10 @@ async fn conflict_report_list_resolve_roundtrip() {
     )
     .await
     .unwrap();
-    assert!(!repo::resolve(&pool, "someone-else", id2).await.unwrap());
+    assert!(
+        !repo::resolve(&pool, UserId::new("someone-else"), id2)
+            .await
+            .unwrap()
+    );
     assert_eq!(repo::list(&pool, user).await.unwrap().len(), 1);
 }

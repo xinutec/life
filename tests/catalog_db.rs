@@ -11,6 +11,7 @@ use life::inventory::types::{ItemCategory, NewItem};
 use life::products::ids::{Barcode, ExternalId};
 use life::products::repo as prod;
 use life::products::source::Source;
+use life::user_id::UserId;
 
 fn new_item(name: &str, barcode: Option<&str>) -> NewItem {
     NewItem {
@@ -33,7 +34,7 @@ async fn item_resolves_through_catalog_product() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "catalog-test-user";
+    let user = UserId::new("catalog-test-user");
     // A catalogue key has to be EAN-shaped; the item side still carries whatever
     // was scanned, which is why `new_item` takes a `&str`.
     let barcode: Barcode = "9990000009999".parse().unwrap();
@@ -98,7 +99,7 @@ async fn item_links_to_barcodeless_shop_product_by_id() {
     let pool = db::connect(&url).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
 
-    let user = "catalog-shoplink-user";
+    let user = UserId::new("catalog-shoplink-user");
     let external_id: ExternalId = "cat-test-ln-777777".parse().unwrap();
     sqlx::query("DELETE FROM items WHERE user_id = ?")
         .bind(user)

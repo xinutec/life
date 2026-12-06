@@ -10,6 +10,7 @@ use super::types::{
     Location, LocationId, LocationKind, NewItem, NewLocation,
 };
 use crate::products::ids::{Barcode, ProductId, barcode_hint};
+use crate::user_id::UserId;
 
 #[derive(sqlx::FromRow)]
 struct LocationRow {
@@ -117,7 +118,7 @@ async fn product_id_for_barcode(
     Ok(row.map(|r| r.0))
 }
 
-pub async fn list_locations(pool: &MySqlPool, user_id: &str) -> Result<Vec<Location>> {
+pub async fn list_locations(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<Location>> {
     let rows: Vec<LocationRow> = sqlx::query_as(
         "SELECT id, kind, name, parent_id, sort_order, position FROM locations \
          WHERE user_id = ? AND deleted_at IS NULL ORDER BY parent_id, sort_order, id",
@@ -130,7 +131,7 @@ pub async fn list_locations(pool: &MySqlPool, user_id: &str) -> Result<Vec<Locat
 
 pub async fn create_location(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     new: NewLocation,
 ) -> Result<Location> {
     let position_str = match &new.position {
@@ -159,7 +160,7 @@ pub async fn create_location(
     })
 }
 
-pub async fn list_items(pool: &MySqlPool, user_id: &str) -> Result<Vec<Item>> {
+pub async fn list_items(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<Item>> {
     let rows: Vec<ItemRow> = sqlx::query_as(concat!(
         item_select!(),
         " WHERE i.user_id = ? AND i.deleted_at IS NULL ORDER BY name"
@@ -170,7 +171,7 @@ pub async fn list_items(pool: &MySqlPool, user_id: &str) -> Result<Vec<Item>> {
     Ok(rows.into_iter().map(ItemRow::into_item).collect())
 }
 
-pub async fn get_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<Option<Item>> {
+pub async fn get_item(pool: &MySqlPool, user_id: UserId<'_>, id: ItemId) -> Result<Option<Item>> {
     let row: Option<ItemRow> = sqlx::query_as(concat!(
         item_select!(),
         " WHERE i.id = ? AND i.user_id = ? AND i.deleted_at IS NULL"
@@ -182,7 +183,7 @@ pub async fn get_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<Opt
     Ok(row.map(ItemRow::into_item))
 }
 
-pub async fn create_item(pool: &MySqlPool, user_id: &str, new: NewItem) -> Result<Item> {
+pub async fn create_item(pool: &MySqlPool, user_id: UserId<'_>, new: NewItem) -> Result<Item> {
     let mut tx = pool.begin().await?;
     let id = insert_item(&mut tx, user_id, &new).await?;
     tx.commit().await?;
@@ -194,7 +195,7 @@ pub async fn create_item(pool: &MySqlPool, user_id: &str, new: NewItem) -> Resul
 /// On the caller's connection, so the buy commits it all as one.
 pub(crate) async fn insert_item(
     conn: &mut sqlx::MySqlConnection,
-    user_id: &str,
+    user_id: UserId<'_>,
     new: &NewItem,
 ) -> Result<ItemId> {
     let product_id = resolve_product_id(&mut *conn, new).await?;
@@ -243,7 +244,7 @@ pub(crate) async fn insert_item(
 /// `None` detaches; returns `None` if no such item is this user's.
 pub async fn move_item(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item_id: ItemId,
     new_location_id: Option<LocationId>,
 ) -> Result<Option<Item>> {
@@ -277,7 +278,7 @@ pub async fn move_item(
 /// so the location compared against is the one being replaced.
 pub async fn update_item(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     id: ItemId,
     new: NewItem,
 ) -> Result<Option<Item>> {
@@ -334,7 +335,7 @@ pub async fn update_item(
 /// the Buy screen never loads the inventory. `Ok(false)`: a one-off purchase.
 pub async fn mark_low_matching(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     name: &str,
     barcode: Option<&str>,
     product_id: Option<ProductId>,
@@ -367,7 +368,7 @@ pub async fn mark_low_matching(
 }
 
 /// A judgement, not a measurement: nothing moves. Repeats are the signal.
-pub async fn mark_low(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<bool> {
+pub async fn mark_low(pool: &MySqlPool, user_id: UserId<'_>, id: ItemId) -> Result<bool> {
     // With the location, so "the one in the fridge" stays answerable.
     let res = sqlx::query(
         "INSERT INTO item_history (item_id, user_id, location_id, event, quantity) \
@@ -386,7 +387,7 @@ pub async fn mark_low(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<boo
 /// rule is [`consume::take`]; `Ok(None)` is no live item.
 pub async fn use_item(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     id: ItemId,
     want: f64,
     want_unit: Option<&str>,
@@ -446,7 +447,7 @@ pub async fn use_item(
 }
 
 /// A tombstone, restorable; history is kept.
-pub async fn delete_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<bool> {
+pub async fn delete_item(pool: &MySqlPool, user_id: UserId<'_>, id: ItemId) -> Result<bool> {
     let mut tx = pool.begin().await?;
     let res = sqlx::query(
         "UPDATE items SET deleted_at = NOW() \
@@ -464,7 +465,7 @@ pub async fn delete_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<
     Ok(deleted)
 }
 
-pub async fn restore_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result<bool> {
+pub async fn restore_item(pool: &MySqlPool, user_id: UserId<'_>, id: ItemId) -> Result<bool> {
     let mut tx = pool.begin().await?;
     let res = sqlx::query(
         "UPDATE items SET deleted_at = NULL \
@@ -485,7 +486,7 @@ pub async fn restore_item(pool: &MySqlPool, user_id: &str, id: ItemId) -> Result
 /// `None`, nowhere, always is.
 pub async fn is_own_location(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     id: Option<LocationId>,
 ) -> Result<bool> {
     let Some(id) = id else {
@@ -505,7 +506,7 @@ pub async fn is_own_location(
 /// parent links. Empty if `root` is not theirs.
 async fn subtree_ids(
     conn: impl sqlx::Executor<'_, Database = sqlx::MySql>,
-    user_id: &str,
+    user_id: UserId<'_>,
     root: LocationId,
 ) -> Result<Vec<LocationId>> {
     let rows: Vec<(LocationId, Option<LocationId>)> =
@@ -518,7 +519,11 @@ async fn subtree_ids(
 
 /// Tombstone a location and its subtree with one shared stamp, which restore
 /// keys on. Items keep their `location_id` and come back with it.
-pub async fn delete_location(pool: &MySqlPool, user_id: &str, id: LocationId) -> Result<bool> {
+pub async fn delete_location(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    id: LocationId,
+) -> Result<bool> {
     let ids = subtree_ids(pool, user_id, id).await?;
     if ids.is_empty() {
         return Ok(false);
@@ -538,7 +543,11 @@ pub async fn delete_location(pool: &MySqlPool, user_id: &str, id: LocationId) ->
 
 /// Restores the subtree deleted in the same stamp; ones deleted earlier stay in
 /// the trash as their own entries.
-pub async fn restore_location(pool: &MySqlPool, user_id: &str, id: LocationId) -> Result<bool> {
+pub async fn restore_location(
+    pool: &MySqlPool,
+    user_id: UserId<'_>,
+    id: LocationId,
+) -> Result<bool> {
     // One transaction, the root locked, so the stamp cannot change under us.
     let mut tx = pool.begin().await?;
     let stamp: Option<(Option<chrono::NaiveDateTime>,)> =
@@ -570,7 +579,7 @@ pub async fn restore_location(pool: &MySqlPool, user_id: &str, id: LocationId) -
 /// than the audit, and for somebody else's id.
 pub async fn item_history(
     pool: &MySqlPool,
-    user_id: &str,
+    user_id: UserId<'_>,
     item_id: ItemId,
 ) -> Result<Vec<ItemHistoryEntry>> {
     // An unknown event fails the query rather than showing blank.
@@ -591,7 +600,7 @@ pub async fn item_history(
 async fn record_history(
     conn: impl sqlx::Executor<'_, Database = sqlx::MySql>,
     item_id: ItemId,
-    user_id: &str,
+    user_id: UserId<'_>,
     location_id: Option<LocationId>,
     event: ItemEvent,
     quantity: Option<f64>,

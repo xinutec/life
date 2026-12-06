@@ -21,12 +21,13 @@ use crate::purchases::repo as purchases_repo;
 use crate::purchases::types::{NewPurchase, Purchase, PurchaseId};
 use crate::session::AuthUser;
 use crate::state::AppState;
+use crate::user_id::UserId;
 
 pub async fn list_locations(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Location>>, AppError> {
-    Ok(Json(repo::list_locations(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list_locations(&app.pool, user.id()).await?))
 }
 
 pub async fn create_location(
@@ -34,9 +35,9 @@ pub async fn create_location(
     AuthUser(user): AuthUser,
     Json(body): Json<NewLocation>,
 ) -> Result<Json<Location>, AppError> {
-    own_location(&app, &user.user_id, body.parent_id).await?;
+    own_location(&app, user.id(), body.parent_id).await?;
     Ok(Json(
-        repo::create_location(&app.pool, &user.user_id, body).await?,
+        repo::create_location(&app.pool, user.id(), body).await?,
     ))
 }
 
@@ -44,7 +45,7 @@ pub async fn list_items(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Item>>, AppError> {
-    Ok(Json(repo::list_items(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list_items(&app.pool, user.id()).await?))
 }
 
 pub async fn create_item(
@@ -52,16 +53,14 @@ pub async fn create_item(
     AuthUser(user): AuthUser,
     Json(body): Json<NewItem>,
 ) -> Result<Json<Item>, AppError> {
-    own_location(&app, &user.user_id, body.location_id).await?;
-    Ok(Json(
-        repo::create_item(&app.pool, &user.user_id, body).await?,
-    ))
+    own_location(&app, user.id(), body.location_id).await?;
+    Ok(Json(repo::create_item(&app.pool, user.id(), body).await?))
 }
 
 /// A client-sent location must be one of this user's live ones.
 async fn own_location(
     app: &AppState,
-    user_id: &str,
+    user_id: UserId<'_>,
     id: Option<LocationId>,
 ) -> Result<(), AppError> {
     if repo::is_own_location(&app.pool, user_id, id).await? {
@@ -82,8 +81,8 @@ pub async fn update_item(
     Path(id): Path<ItemId>,
     Json(body): Json<NewItem>,
 ) -> Result<Json<Item>, AppError> {
-    own_location(&app, &user.user_id, body.location_id).await?;
-    repo::update_item(&app.pool, &user.user_id, id, body)
+    own_location(&app, user.id(), body.location_id).await?;
+    repo::update_item(&app.pool, user.id(), id, body)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
@@ -94,7 +93,7 @@ pub async fn delete_item(
     AuthUser(user): AuthUser,
     Path(id): Path<ItemId>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(repo::delete_item(&app.pool, &user.user_id, id).await?)
+    found_or_404(repo::delete_item(&app.pool, user.id(), id).await?)
 }
 
 pub async fn delete_location(
@@ -102,7 +101,7 @@ pub async fn delete_location(
     AuthUser(user): AuthUser,
     Path(id): Path<LocationId>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(repo::delete_location(&app.pool, &user.user_id, id).await?)
+    found_or_404(repo::delete_location(&app.pool, user.id(), id).await?)
 }
 
 /// GET /api/items/{id}/history → newest first. An unknown id gets an empty list,
@@ -113,8 +112,8 @@ pub async fn item_history(
     Path(id): Path<ItemId>,
 ) -> Result<Json<ItemHistory>, AppError> {
     let (entries, purchases) = tokio::try_join!(
-        repo::item_history(&app.pool, &user.user_id, id),
-        purchases_repo::for_item(&app.pool, &user.user_id, id),
+        repo::item_history(&app.pool, user.id(), id),
+        purchases_repo::for_item(&app.pool, user.id(), id),
     )?;
     Ok(Json(ItemHistory { entries, purchases }))
 }
@@ -128,7 +127,7 @@ pub async fn record_purchase(
     Json(body): Json<NewPurchase>,
 ) -> Result<Json<Purchase>, AppError> {
     // Through the item read, so somebody else's id is a 404.
-    let item = repo::get_item(&app.pool, &user.user_id, id)
+    let item = repo::get_item(&app.pool, user.id(), id)
         .await?
         .ok_or(AppError::NotFound)?;
     let bought = purchases_repo::BoughtItem {
@@ -139,11 +138,11 @@ pub async fn record_purchase(
         quantity: item.quantity,
         unit: item.unit.as_deref(),
     };
-    let new_id = purchases_repo::record(&app.pool, &user.user_id, &bought, &body)
+    let new_id = purchases_repo::record(&app.pool, user.id(), &bought, &body)
         .await
         .map_err(|e| AppError::BadRequest(e.to_string()))?;
     // Read back: `warranty_until` and the rate are derived on read.
-    purchases_repo::for_item(&app.pool, &user.user_id, id)
+    purchases_repo::for_item(&app.pool, user.id(), id)
         .await?
         .into_iter()
         .find(|p| p.id == new_id)
@@ -157,7 +156,7 @@ pub async fn delete_purchase(
     AuthUser(user): AuthUser,
     Path((id, purchase_id)): Path<(ItemId, PurchaseId)>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(purchases_repo::remove(&app.pool, &user.user_id, id, purchase_id).await?)
+    found_or_404(purchases_repo::remove(&app.pool, user.id(), id, purchase_id).await?)
 }
 
 /// GET /api/items/{id}/files → metadata, newest first.
@@ -166,9 +165,7 @@ pub async fn list_files(
     AuthUser(user): AuthUser,
     Path(id): Path<ItemId>,
 ) -> Result<Json<Vec<ItemFile>>, AppError> {
-    Ok(Json(
-        files_repo::for_item(&app.pool, &user.user_id, id).await?,
-    ))
+    Ok(Json(files_repo::for_item(&app.pool, user.id(), id).await?))
 }
 
 /// POST /api/items/{id}/files → attach the raw body, named by `X-File-Name` and
@@ -181,10 +178,7 @@ pub async fn add_file(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<ItemFile>, AppError> {
-    if repo::get_item(&app.pool, &user.user_id, id)
-        .await?
-        .is_none()
-    {
+    if repo::get_item(&app.pool, user.id(), id).await?.is_none() {
         return Err(AppError::NotFound);
     }
     if body.is_empty() {
@@ -209,7 +203,7 @@ pub async fn add_file(
         };
     // Must be a live purchase of this item.
     if let Some(pid) = purchase_id
-        && !purchases_repo::for_item(&app.pool, &user.user_id, id)
+        && !purchases_repo::for_item(&app.pool, user.id(), id)
             .await?
             .iter()
             .any(|p| p.id == pid)
@@ -218,9 +212,8 @@ pub async fn add_file(
             "that purchase is not one of this item's".into(),
         ));
     }
-    let new_id =
-        files_repo::add(&app.pool, &user.user_id, id, purchase_id, name, mime, &body).await?;
-    files_repo::for_item(&app.pool, &user.user_id, id)
+    let new_id = files_repo::add(&app.pool, user.id(), id, purchase_id, name, mime, &body).await?;
+    files_repo::for_item(&app.pool, user.id(), id)
         .await?
         .into_iter()
         .find(|f| f.id == new_id)
@@ -243,7 +236,7 @@ pub async fn get_file(
     AuthUser(user): AuthUser,
     Path((id, file_id)): Path<(ItemId, FileId)>,
 ) -> Result<Response, AppError> {
-    let (name, mime, bytes) = files_repo::read(&app.pool, &user.user_id, id, file_id)
+    let (name, mime, bytes) = files_repo::read(&app.pool, user.id(), id, file_id)
         .await?
         .ok_or(AppError::NotFound)?;
     // User text in a header: nothing may end the quoted string or the line.
@@ -276,7 +269,7 @@ pub async fn delete_file(
     AuthUser(user): AuthUser,
     Path((id, file_id)): Path<(ItemId, FileId)>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(files_repo::remove(&app.pool, &user.user_id, id, file_id).await?)
+    found_or_404(files_repo::remove(&app.pool, user.id(), id, file_id).await?)
 }
 
 pub async fn move_item(
@@ -285,8 +278,8 @@ pub async fn move_item(
     Path(id): Path<ItemId>,
     Json(body): Json<MoveBody>,
 ) -> Result<Json<Item>, AppError> {
-    own_location(&app, &user.user_id, body.location_id).await?;
-    repo::move_item(&app.pool, &user.user_id, id, body.location_id)
+    own_location(&app, user.id(), body.location_id).await?;
+    repo::move_item(&app.pool, user.id(), id, body.location_id)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
@@ -310,7 +303,7 @@ pub async fn mark_low_by_identity(
 ) -> Result<StatusCode, AppError> {
     repo::mark_low_matching(
         &app.pool,
-        &user.user_id,
+        user.id(),
         &body.name,
         body.barcode.as_deref(),
         body.product_id,
@@ -325,7 +318,7 @@ pub async fn mark_low(
     AuthUser(user): AuthUser,
     Path(id): Path<ItemId>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(repo::mark_low(&app.pool, &user.user_id, id).await?)
+    found_or_404(repo::mark_low(&app.pool, user.id(), id).await?)
 }
 
 /// POST /api/items/{id}/use → take an amount out; returns the item. An amount in
@@ -343,7 +336,7 @@ pub async fn use_item(
     }
     let (outcome, item) = repo::use_item(
         &app.pool,
-        &user.user_id,
+        user.id(),
         id,
         body.quantity,
         body.unit.as_deref(),

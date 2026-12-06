@@ -6,8 +6,10 @@ mod common;
 
 use chrono::{TimeZone, Utc};
 use life::db;
+use life::shopping::types::ShoppingId;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, WellbeingDoc};
+use life::user_id::UserId;
 
 fn doc(ulid: String) -> WellbeingDoc {
     WellbeingDoc {
@@ -44,7 +46,7 @@ async fn concurrent_pushes_of_new_rows_never_deadlock() {
                     let ulid = format!("01RACE{d:02}{r:02}{:0>16}", d * ROWS + r);
                     sync_repo::push_wellbeing(
                         &pool,
-                        &user,
+                        UserId::new(&user),
                         vec![PushEntry {
                             new_document_state: doc(ulid),
                             assumed_master_state: None,
@@ -131,7 +133,7 @@ async fn pushes_and_trash_restores_on_one_row_never_deadlock() {
 
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-sync-race-row";
+    let user = UserId::new("test-user-sync-race-row");
     const ULID: &str = "01RACEROW0000000000000000A";
     sqlx::query("DELETE FROM shopping_items WHERE user_id = ?")
         .bind(user)
@@ -161,7 +163,7 @@ async fn pushes_and_trash_restores_on_one_row_never_deadlock() {
     )
     .await
     .unwrap();
-    let (id,): (u64,) = sqlx::query_as("SELECT id FROM shopping_items WHERE ulid = ?")
+    let (id,): (ShoppingId,) = sqlx::query_as("SELECT id FROM shopping_items WHERE ulid = ?")
         .bind(ULID)
         .fetch_one(&pool)
         .await

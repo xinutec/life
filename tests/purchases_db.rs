@@ -8,6 +8,7 @@ use life::products::ids::ProductId;
 use life::products::prices::Currency;
 use life::purchases::repo::{self, BoughtItem};
 use life::purchases::types::NewPurchase;
+use life::user_id::UserId;
 
 async fn product(pool: &sqlx::MySqlPool, barcode: &str, name: &str) -> ProductId {
     sqlx::query(
@@ -31,7 +32,7 @@ async fn product(pool: &sqlx::MySqlPool, barcode: &str, name: &str) -> ProductId
 /// is a foreign key — a made-up id would be rejected, which is the point of it.
 async fn item_row(
     pool: &sqlx::MySqlPool,
-    user: &str,
+    user: UserId<'_>,
     name: &str,
 ) -> life::inventory::types::ItemId {
     sqlx::query("INSERT INTO items (user_id, name, category) VALUES (?, ?, 'food')")
@@ -61,7 +62,7 @@ async fn a_purchase_survives_being_relinked_to_a_different_product() {
     // a normal correction — and it must not orphan what was spent.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases";
+    let user = UserId::new("test-user-purchases");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -128,7 +129,7 @@ async fn deleting_a_product_keeps_the_purchase() {
     // and a catalogue tidy-up must never be able to erase it.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-cascade";
+    let user = UserId::new("test-user-purchases-cascade");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -181,7 +182,7 @@ async fn a_nonsense_price_is_refused_rather_than_stored() {
     // nonsense figure is indistinguishable from a real one afterwards.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-bad";
+    let user = UserId::new("test-user-purchases-bad");
     let item = BoughtItem {
         id: item_row(&pool, user, "Something").await,
         product_id: None,
@@ -219,7 +220,7 @@ async fn something_free_is_still_a_purchase() {
     // A free sample, the free half of a two-for-one: £0.00 is a true price.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-free";
+    let user = UserId::new("test-user-purchases-free");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -261,7 +262,7 @@ async fn the_rate_is_quoted_per_kg_and_refused_when_the_pack_cannot_be_read() {
     // row below it is not worth showing.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-rate";
+    let user = UserId::new("test-user-purchases-rate");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -350,7 +351,7 @@ async fn a_hand_typed_row_is_reachable_by_its_item_and_by_nothing_else() {
     // Every buy knows its item, so that is the key that always works.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-item";
+    let user = UserId::new("test-user-purchases-item");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)
@@ -410,8 +411,8 @@ async fn a_hand_typed_row_is_reachable_by_its_item_and_by_nothing_else() {
 async fn a_purchase_is_only_its_owners() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let mine = "test-user-purchases-mine";
-    let yours = "test-user-purchases-yours";
+    let mine = UserId::new("test-user-purchases-mine");
+    let yours = UserId::new("test-user-purchases-yours");
     for u in [mine, yours] {
         sqlx::query("DELETE FROM purchases WHERE user_id = ?")
             .bind(u)
@@ -464,7 +465,7 @@ async fn a_removed_purchase_is_in_the_trash_with_its_receipt_and_comes_back() {
     // which re-creating the purchase could not repair.
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-purchases-trash";
+    let user = UserId::new("test-user-purchases-trash");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

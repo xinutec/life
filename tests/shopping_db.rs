@@ -7,6 +7,7 @@ use life::db;
 use life::shopping::repo;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, ShoppingDoc};
+use life::user_id::UserId;
 
 fn row(ulid: &str, name: &str, done: bool) -> PushEntry<ShoppingDoc> {
     PushEntry {
@@ -31,7 +32,7 @@ fn row(ulid: &str, name: &str, done: bool) -> PushEntry<ShoppingDoc> {
 async fn the_list_puts_what_is_still_to_buy_first_and_hides_what_went() {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
-    let user = "test-user-shopping";
+    let user = UserId::new("test-user-shopping");
     sqlx::query("DELETE FROM shopping_items WHERE user_id = ?")
         .bind(user)
         .execute(&pool)

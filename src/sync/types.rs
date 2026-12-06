@@ -3,6 +3,8 @@
 
 use crate::inventory::types::ItemCategory;
 use crate::products::ids::ProductId;
+use crate::shopping::types::ShoppingId;
+use crate::todo::types::TodoId;
 use crate::todo::types::{LinkKind, TargetKind, TodoPriority, TodoStatus, TodoType};
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
@@ -13,7 +15,7 @@ pub struct ShoppingDoc {
     pub ulid: String,
     /// Carried on pull for `/api/shopping/{id}/buy`; ignored on push.
     #[serde(default)]
-    pub id: Option<u64>,
+    pub id: Option<ShoppingId>,
     pub name: String,
     pub quantity: Option<f64>,
     pub unit: Option<String>,
@@ -41,7 +43,7 @@ fn default_shopping_category() -> ItemCategory {
 pub struct TodoDoc {
     pub ulid: String,
     #[serde(default)]
-    pub id: Option<u64>,
+    pub id: Option<TodoId>,
     pub title: String,
     #[serde(rename = "type")]
     pub todo_type: TodoType,

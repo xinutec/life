@@ -22,4 +22,5 @@ pub mod str_enum;
 pub mod sync;
 pub mod todo;
 pub mod trash;
+pub mod user_id;
 pub mod wellbeing;

@@ -4,6 +4,7 @@
 mod common;
 
 use chrono::{Duration, NaiveDate, Utc};
+use life::user_id::UserId;
 
 use life::db;
 use life::inventory::repo as inv_repo;
@@ -36,7 +37,7 @@ fn purchase(shop: &str, pence: i64) -> NewPurchase {
     }
 }
 
-async fn setup(user: &str) -> sqlx::MySqlPool {
+async fn setup(user: UserId<'_>) -> sqlx::MySqlPool {
     let pool = db::connect(&common::test_db_url()).await.expect("connect");
     db::migrate(&pool).await.expect("migrate");
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
@@ -54,7 +55,7 @@ async fn setup(user: &str) -> sqlx::MySqlPool {
 
 #[tokio::test]
 async fn a_warranty_runs_in_calendar_months_from_the_day_it_was_bought() {
-    let user = "test-user-warranty";
+    let user = UserId::new("test-user-warranty");
     let pool = setup(user).await;
     let item = inv_repo::create_item(&pool, user, appliance("Dishwasher"))
         .await
@@ -107,7 +108,7 @@ async fn a_warranty_runs_in_calendar_months_from_the_day_it_was_bought() {
 
 #[tokio::test]
 async fn a_purchase_with_no_warranty_claims_no_cover() {
-    let user = "test-user-warranty-none";
+    let user = UserId::new("test-user-warranty-none");
     let pool = setup(user).await;
     let item = inv_repo::create_item(&pool, user, appliance("Kettle"))
         .await
@@ -141,7 +142,7 @@ async fn a_purchase_with_no_warranty_claims_no_cover() {
 
 #[tokio::test]
 async fn a_future_purchase_and_an_absurd_warranty_are_refused_not_stored() {
-    let user = "test-user-warranty-bad";
+    let user = UserId::new("test-user-warranty-bad");
     let pool = setup(user).await;
     let item = inv_repo::create_item(&pool, user, appliance("Oven"))
         .await
@@ -204,7 +205,7 @@ async fn a_future_purchase_and_an_absurd_warranty_are_refused_not_stored() {
 
 #[tokio::test]
 async fn an_old_purchase_does_not_disturb_the_day_it_names() {
-    let user = "test-user-warranty-tz";
+    let user = UserId::new("test-user-warranty-tz");
     let pool = setup(user).await;
     let item = inv_repo::create_item(&pool, user, appliance("Washing machine"))
         .await
@@ -250,8 +251,8 @@ async fn an_old_purchase_does_not_disturb_the_day_it_names() {
 /// Unmaking a purchase, and the two ways a delete can reach too far.
 #[tokio::test]
 async fn a_purchase_is_deletable_but_only_its_owners_and_only_on_its_own_item() {
-    let user = "test-user-purchase-delete";
-    let other = "test-user-purchase-delete-other";
+    let user = UserId::new("test-user-purchase-delete");
+    let other = UserId::new("test-user-purchase-delete-other");
     let pool = setup(user).await;
     sqlx::query("DELETE FROM purchases WHERE user_id = ?")
         .bind(other)

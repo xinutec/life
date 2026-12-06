@@ -1,15 +1,17 @@
 //! The to-do list, sync-aware like `shopping::repo`: every write takes a `rev`,
 //! and deletes are tombstones.
 
+use crate::todo::types::TodoId;
 use anyhow::{Context, Result};
 use sqlx::MySqlPool;
 use ulid::Ulid;
 
 use super::types::{NewTodo, Todo, TodoStatus, UpdateTodo};
 use crate::sync::repo::{next_rev, stamp};
+use crate::user_id::UserId;
 
 /// Open first, then by title.
-pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<Todo>> {
+pub async fn list(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<Todo>> {
     let rows: Vec<Todo> = sqlx::query_as(
         "SELECT id, title, todo_type, status, priority, notes, not_before, due, shared FROM todos \
          WHERE user_id = ? AND deleted_at IS NULL ORDER BY status DESC, title",
@@ -20,7 +22,7 @@ pub async fn list(pool: &MySqlPool, user_id: &str) -> Result<Vec<Todo>> {
     Ok(rows)
 }
 
-pub async fn get(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<Todo>> {
+pub async fn get(pool: &MySqlPool, user_id: UserId<'_>, id: TodoId) -> Result<Option<Todo>> {
     let row: Option<Todo> = sqlx::query_as(
         "SELECT id, title, todo_type, status, priority, notes, not_before, due, shared FROM todos \
          WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
@@ -36,8 +38,8 @@ pub async fn get(pool: &MySqlPool, user_id: &str, id: u64) -> Result<Option<Todo
 /// read, so a read outside the lock would restore a concurrent write.
 async fn get_for_update(
     tx: &mut sqlx::Transaction<'_, sqlx::MySql>,
-    user_id: &str,
-    id: u64,
+    user_id: UserId<'_>,
+    id: TodoId,
 ) -> Result<Option<Todo>> {
     let row: Option<Todo> = sqlx::query_as(
         "SELECT id, title, todo_type, status, priority, notes, not_before, due, shared FROM todos \
@@ -50,7 +52,7 @@ async fn get_for_update(
     Ok(row)
 }
 
-pub async fn create(pool: &MySqlPool, user_id: &str, new: NewTodo) -> Result<Todo> {
+pub async fn create(pool: &MySqlPool, user_id: UserId<'_>, new: NewTodo) -> Result<Todo> {
     let ulid = Ulid::generate().to_string();
     let mut tx = pool.begin().await?;
     let rev = next_rev(&mut tx).await?;
@@ -71,7 +73,7 @@ pub async fn create(pool: &MySqlPool, user_id: &str, new: NewTodo) -> Result<Tod
     .bind(rev)
     .execute(&mut *tx)
     .await?;
-    let id = res.last_insert_id();
+    let id = TodoId(res.last_insert_id());
     tx.commit().await?;
     Ok(Todo {
         id,
@@ -88,8 +90,8 @@ pub async fn create(pool: &MySqlPool, user_id: &str, new: NewTodo) -> Result<Tod
 
 pub async fn update(
     pool: &MySqlPool,
-    user_id: &str,
-    id: u64,
+    user_id: UserId<'_>,
+    id: TodoId,
     upd: UpdateTodo,
 ) -> Result<Option<Todo>> {
     // Merged onto the stored row, read under the lock (`get_for_update`).
@@ -134,7 +136,7 @@ pub async fn update(
 
 /// The one undelete path; a fresh `rev` carries it to every device. Links removed
 /// with it stay removed.
-pub async fn restore(pool: &MySqlPool, user_id: &str, ulid: &str) -> Result<bool> {
+pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, ulid: &str) -> Result<bool> {
     stamp(pool, |rev| {
         sqlx::query(
             "UPDATE todos SET deleted_at = NULL, rev = ?, updated_at = NOW() \

@@ -1,5 +1,6 @@
 //! Buying a Buy-list row into the inventory, and where rows are sold.
 
+use crate::shopping::types::ShoppingId;
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Deserialize;
@@ -20,7 +21,7 @@ pub async fn list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<ShoppingItem>>, AppError> {
-    Ok(Json(repo::list(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list(&app.pool, user.id()).await?))
 }
 
 /// The price, if it was noted: buying must work with a full trolley.
@@ -36,10 +37,10 @@ pub struct BuyRequest {
 pub async fn buy(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<ShoppingId>,
     body: Option<Json<BuyRequest>>,
 ) -> Result<Json<Item>, AppError> {
-    let item = repo::buy(&app.pool, &user.user_id, id)
+    let item = repo::buy(&app.pool, user.id(), id)
         .await?
         .ok_or(AppError::NotFound)?;
 
@@ -56,7 +57,7 @@ pub async fn buy(
             quantity: item.quantity,
             unit: item.unit.as_deref(),
         };
-        if let Err(e) = purchases_repo::record(&app.pool, &user.user_id, &bought, p).await {
+        if let Err(e) = purchases_repo::record(&app.pool, user.id(), &bought, p).await {
             tracing::warn!(error = %e, item = %item.id, "purchase not recorded; the buy stands");
         }
     }

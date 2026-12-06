@@ -1,5 +1,6 @@
 //! Recipes, what they need from the shop, and cooking them.
 
+use crate::recipes::types::RecipeId;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -17,7 +18,7 @@ pub async fn list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Recipe>>, AppError> {
-    Ok(Json(repo::list_recipes(&app.pool, &user.user_id).await?))
+    Ok(Json(repo::list_recipes(&app.pool, user.id()).await?))
 }
 
 pub async fn create(
@@ -25,18 +26,16 @@ pub async fn create(
     AuthUser(user): AuthUser,
     Json(body): Json<NewRecipe>,
 ) -> Result<Json<Recipe>, AppError> {
-    Ok(Json(
-        repo::create_recipe(&app.pool, &user.user_id, body).await?,
-    ))
+    Ok(Json(repo::create_recipe(&app.pool, user.id(), body).await?))
 }
 
 pub async fn update(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<RecipeId>,
     Json(body): Json<NewRecipe>,
 ) -> Result<Json<Recipe>, AppError> {
-    repo::update_recipe(&app.pool, &user.user_id, id, body)
+    repo::update_recipe(&app.pool, user.id(), id, body)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
@@ -45,17 +44,17 @@ pub async fn update(
 pub async fn delete(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<RecipeId>,
 ) -> Result<StatusCode, AppError> {
-    found_or_404(repo::delete_recipe(&app.pool, &user.user_id, id).await?)
+    found_or_404(repo::delete_recipe(&app.pool, user.id(), id).await?)
 }
 
 pub async fn get_one(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<RecipeId>,
 ) -> Result<Json<Recipe>, AppError> {
-    repo::get_recipe(&app.pool, &user.user_id, id)
+    repo::get_recipe(&app.pool, user.id(), id)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
@@ -65,12 +64,12 @@ pub async fn get_one(
 pub async fn shopping_list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<RecipeId>,
 ) -> Result<Json<Vec<RecipeIngredient>>, AppError> {
-    let recipe = repo::get_recipe(&app.pool, &user.user_id, id)
+    let recipe = repo::get_recipe(&app.pool, user.id(), id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let inventory = inventory_repo::list_items(&app.pool, &user.user_id).await?;
+    let inventory = inventory_repo::list_items(&app.pool, user.id()).await?;
     Ok(Json(matching::shopping_list(
         &recipe.ingredients,
         &inventory,
@@ -82,8 +81,8 @@ pub async fn cookable(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Recipe>>, AppError> {
-    let recipes = repo::list_recipes(&app.pool, &user.user_id).await?;
-    let inventory = inventory_repo::list_items(&app.pool, &user.user_id).await?;
+    let recipes = repo::list_recipes(&app.pool, user.id()).await?;
+    let inventory = inventory_repo::list_items(&app.pool, user.id()).await?;
     let cookable = recipes
         .into_iter()
         .filter(|r| matching::can_cook(&r.ingredients, &inventory))
@@ -96,14 +95,14 @@ pub async fn cookable(
 pub async fn cook(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<RecipeId>,
 ) -> Result<Json<Vec<CookedLine>>, AppError> {
-    let lines = repo::cook_recipe(&app.pool, &user.user_id, id)
+    let lines = repo::cook_recipe(&app.pool, user.id(), id)
         .await?
         .ok_or(AppError::NotFound)?;
     let touched = cooking::taken_per_row(&lines).len();
     tracing::info!(
-        recipe = id,
+        recipe = %id,
         lines = lines.len(),
         rows = touched,
         "recipe cooked"
