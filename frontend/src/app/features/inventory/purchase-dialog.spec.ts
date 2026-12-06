@@ -105,7 +105,10 @@ describe('PurchaseDialog', () => {
   });
 
   it('sends the date and the months when they were given', () => {
-    const { cmp, api, ref } = setup();
+    // The opener shows the purchase the server stored, so the dialog hands back
+    // that one, not just "closed".
+    const stored = { id: 501 } as Purchase;
+    const { cmp, api, ref } = setup(() => of(stored));
     cmp.shop.set('Currys');
     cmp.price.set('349.99');
     cmp.boughtOn.set('2024-03-15');
@@ -118,7 +121,7 @@ describe('PurchaseDialog', () => {
       bought_on: '2024-03-15',
       warranty_months: 24,
     });
-    expect(ref.close).toHaveBeenCalled();
+    expect(ref.close).toHaveBeenCalledExactlyOnceWith(stored);
   });
 
   it('stays open and says so when the save fails', () => {
@@ -129,7 +132,9 @@ describe('PurchaseDialog', () => {
     cmp.price.set('349.99');
     cmp.save();
     expect(ref.close).not.toHaveBeenCalled();
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Could not record the purchase/),
+    );
     expect(cmp.saving()).toBe(false);
   });
 });

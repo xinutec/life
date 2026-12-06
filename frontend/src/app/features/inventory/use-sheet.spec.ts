@@ -128,7 +128,9 @@ describe('UseSheet', () => {
     );
     c.pick(200);
     c.save();
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Could not record that/),
+    );
     expect(ref.dismiss).not.toHaveBeenCalled();
     expect(c.saving()).toBe(false); // and you can try again
   });

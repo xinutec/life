@@ -449,7 +449,14 @@ describe('ProductPage', () => {
     expect(row.checked).toBe(2); // both were read; the second matched
     // Matching is the barcode's job, never the shop's ranking — the first hit
     // was the better-ranked one and it is not what we took.
-    expect(api.rememberShopListings).toHaveBeenCalled();
+    // What is remembered: our barcode filed on the page that carries it, and the
+    // look-alike under its own barcode, never ours.
+    expect(api.rememberShopListings).toHaveBeenCalledWith('waitrose', [
+      expect.objectContaining({ external_id: '271105', barcode: '5063089281581' }),
+    ]);
+    expect(api.rememberShopListings).toHaveBeenCalledWith('waitrose', [
+      expect.objectContaining({ external_id: '271100', barcode: '5000169000000' }),
+    ]);
   });
 
   it('matches a barcode the shop pads differently, as the one GTIN it is', async () => {

@@ -11,6 +11,7 @@ import { LifeApi } from '../../life-api';
 import { CoverageQuery, RowPrice, Source } from '../../models';
 import { ShoppingDoc, ShoppingStore } from '../../sync/shopping-store';
 import { Shopping } from './shopping';
+import { ShoppingItemSheet } from './shopping-item-sheet';
 
 const doc = (over: Partial<ShoppingDoc>): ShoppingDoc => ({
   ulid: '01SPEC0000000000000000000A',
@@ -95,7 +96,10 @@ describe('Shopping row tap → detail', () => {
     const { c, router, sheet } = setup([]);
     c.view(doc({ product_id: null, barcode: null }));
     expect(router.navigate).not.toHaveBeenCalled();
-    expect(sheet.open).toHaveBeenCalled(); // the edit sheet
+    // The edit sheet, for this row.
+    expect(sheet.open).toHaveBeenCalledExactlyOnceWith(ShoppingItemSheet, {
+      data: { ulid: '01SPEC0000000000000000000A' },
+    });
   });
 
   it('reports an honest miss when a barcode resolves to nothing', () => {

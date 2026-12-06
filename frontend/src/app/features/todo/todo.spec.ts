@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LifeApi } from '../../life-api';
 import { TodoDoc, TodoStore } from '../../sync/todo-store';
 import { Todo } from './todo';
+import { TodoDetail } from './todo-detail';
 import { TodoGraph } from './todo-graph';
 
 const doc = (over: Partial<TodoDoc>): TodoDoc => ({
@@ -91,7 +92,7 @@ describe('Todo', () => {
   it('opens the detail sheet on a to-do', () => {
     const { fixture, sheet } = setup();
     fixture.componentInstance.openDetail(doc({ ulid: 'a' }));
-    expect(sheet.open).toHaveBeenCalled();
+    expect(sheet.open).toHaveBeenCalledExactlyOnceWith(TodoDetail, { data: { ulid: 'a' } });
   });
 
   it('deletes the to-do now but defers link removal until the undo window closes', () => {
@@ -108,7 +109,7 @@ describe('Todo', () => {
     const { fixture, store, graph, action$, dismissed$ } = setup();
     fixture.componentInstance.remove(doc({ ulid: 'a', id: 5 }));
     action$.next(); // user hit Undo
-    expect(store.undoDelete).toHaveBeenCalled();
+    expect(store.undoDelete).toHaveBeenCalledExactlyOnceWith(doc({ ulid: 'a', id: 5 }));
     dismissed$.next(); // snackbar then closes — links must STILL not be removed
     expect(graph.removeLinksForTodo).not.toHaveBeenCalled();
   });

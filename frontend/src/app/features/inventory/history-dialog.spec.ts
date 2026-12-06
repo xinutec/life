@@ -209,7 +209,9 @@ describe('HistoryDialog purchase removal', () => {
       deletePurchase: () => throwError(() => new Error('nope')),
     });
     cmp.removePurchase(42);
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Could not remove it/),
+    );
     expect(cmp.purchases()).toHaveLength(1);
   });
 });

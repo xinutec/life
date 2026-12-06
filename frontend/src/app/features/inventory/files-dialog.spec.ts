@@ -100,7 +100,7 @@ describe('FilesDialog', () => {
     Object.defineProperty(empty, 'size', { value: 0 });
     cmp.pick(pickEvent(empty).event);
     expect(addItemFile).not.toHaveBeenCalled();
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith('That file is empty.');
   });
 
   it('clears the input, so the same file can be picked again after a failure', () => {
@@ -180,7 +180,9 @@ describe('FilesDialog', () => {
     const { cmp, feedback } = setup({ files: [file({ id: 4 })] });
     TestBed.inject(LifeApi).deleteItemFile = vi.fn(() => throwError(() => new Error('nope')));
     cmp.remove(4);
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Could not remove it/),
+    );
     expect(cmp.rows()).toHaveLength(1);
   });
 });

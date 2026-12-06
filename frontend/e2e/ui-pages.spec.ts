@@ -6,6 +6,7 @@ import type {
   BinDay,
   ConflictEntry,
   ConnectState,
+  CookedLine,
   Item,
   ItemFile,
   ItemHistory,
@@ -1718,4 +1719,82 @@ test('emotion calendar — the day grid and a selection fit @ phone width', asyn
   await days.nth(5).click();
   await expect(page.locator('.selection .emo')).not.toHaveCount(0);
   expect(writes).toEqual([]);
+});
+
+// ---- the everyday actions, through the real buttons --------------------------
+// The component specs drive these by method; these tap what a person taps, so a
+// button that stops being wired to its action goes red here.
+
+const PLUMBER = 'Call the plumber about the quote';
+
+test('to-do — ticking one off sends it to the server as done', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/todo');
+  const pushed = page.waitForRequest((r) => {
+    const body = r.postData() ?? '';
+    return (
+      r.method() === 'POST' &&
+      r.url().includes('/api/sync/todo') &&
+      body.includes('01TODOOVERDUE0000000000001') &&
+      body.includes('"status":"done"')
+    );
+  });
+  await page.getByRole('checkbox', { name: `Done ${PLUMBER}` }).click();
+  await pushed;
+});
+
+test('to-do — delete takes the row away, and Undo brings it back', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/todo');
+  const row = page.getByRole('checkbox', { name: `Done ${PLUMBER}` });
+  await expect(row).toBeVisible();
+  await page.getByRole('button', { name: `Delete ${PLUMBER}` }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toBeVisible();
+});
+
+test('buy — the bought row goes to the inventory through the shop sheet', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/shopping/*/buy', (r) => r.fulfill({ json: ITEMS[0] }));
+  await page.goto('/shopping');
+  // Kidney beans (id 2) is the ticked row in the fixture; the yoghurt is not.
+  const bought = page.waitForRequest(
+    (r) => r.method() === 'POST' && /\/api\/shopping\/\d+\/buy$/.test(r.url()),
+  );
+  await page.getByRole('button', { name: /Got 1 → add to inventory/ }).click();
+  await page.getByRole('button', { name: 'Add without prices' }).click();
+  const req = await bought;
+  expect(new URL(req.url()).pathname).toBe('/api/shopping/2/buy');
+  expect(req.postDataJSON()).toEqual({});
+  await expect(page.getByText('Added to inventory.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Bought Kidney beans' })).toHaveCount(0);
+  await expect(
+    page.getByRole('checkbox', { name: 'Bought Greek yoghurt (the big tubs)' }),
+  ).toBeVisible();
+});
+
+test('recipes — "Cooked it" records it and says what came off the shelf', async ({ page }) => {
+  await mockApi(page);
+  const lines = [
+    {
+      ingredient: 'Kidney beans',
+      unit: 'tin',
+      kind: 'took',
+      from: [{ item_id: 7, name: 'Kidney beans', amount: 1, left: 2 }],
+    },
+    { ingredient: 'Bread', unit: 'slices', kind: 'untouched', why: 'no_stock' },
+  ] satisfies CookedLine[];
+  await page.route('**/api/recipes/*/cook', (r) => r.fulfill({ json: lines }));
+  await page.goto('/recipes');
+  const cooked = page.waitForRequest(
+    (r) => r.method() === 'POST' && /\/api\/recipes\/\d+\/cook$/.test(r.url()),
+  );
+  await page
+    .locator('mat-card', { hasText: 'Beans on toast' })
+    .getByRole('button', { name: 'Cooked it' })
+    .click();
+  expect(new URL((await cooked).url()).pathname).toBe('/api/recipes/2/cook');
+  await expect(page.getByText('Took 1 of 2 off the shelf.')).toBeVisible();
+  await expect(page.getByText("you don't have any")).toBeVisible();
 });

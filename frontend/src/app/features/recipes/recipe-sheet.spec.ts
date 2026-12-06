@@ -107,7 +107,9 @@ describe('RecipeSheet product linking', () => {
     await flush();
     expect(cmp.form().ingredients[0].product_id).toBeNull();
     expect(cmp.form().ingredients[0].product_name).toBeNull();
-    expect(feedback.error).toHaveBeenCalled();
+    expect(feedback.error).toHaveBeenCalledExactlyOnceWith(
+      '“Homemade stock” isn’t in the product catalogue, so nothing to link',
+    );
   });
 
   it('cancelling the picker changes nothing', async () => {

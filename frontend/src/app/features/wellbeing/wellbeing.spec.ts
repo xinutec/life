@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { WellbeingStore, WellbeingDoc } from '../../sync/wellbeing-store';
 import { Wellbeing } from './wellbeing';
+import { WellbeingEntry } from './wellbeing-entry';
 
 /** ISO instant `daysAgo` days back at a given local time (for day-grouping). */
 const at = (daysAgo: number, h: number, m = 0): string => {
@@ -291,7 +292,7 @@ describe('Wellbeing history', () => {
   it('opens the edit sheet for an entry', () => {
     const { fixture, sheet } = setup([entry({ ulid: 'a' })]);
     fixture.componentInstance.edit(entry({ ulid: 'a' }));
-    expect(sheet.open).toHaveBeenCalled();
+    expect(sheet.open).toHaveBeenCalledExactlyOnceWith(WellbeingEntry, { data: { ulid: 'a' } });
   });
 
   it('shows an energy icon only on entries that recorded one', () => {
