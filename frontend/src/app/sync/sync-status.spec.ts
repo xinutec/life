@@ -56,7 +56,7 @@ describe('SyncStatus — persistent sync-health signal', () => {
 
 /** "All changes synced." claims this device holds what the server holds, not
  *  merely that nothing has failed: a stalled replication throws nothing. So a
- *  success has a TIME, and an old one is a state of its own. */
+ *  success has a time, and an old one is a state of its own. */
 describe('SyncStatus — a success that has gone stale', () => {
   const T0 = 1_800_000_000_000;
 

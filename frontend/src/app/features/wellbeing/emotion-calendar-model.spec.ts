@@ -11,7 +11,7 @@ import {
   tallyAcross,
 } from './emotion-calendar-model';
 
-/** ⚠ Every test that names a day passes an explicit `tz`. Without one these
+/** Every test that names a day passes an explicit `tz`. Without one these
  *  assert whatever zone the runner happens to be in, which passes on this
  *  machine and fails in CI — the class of green test that proves nothing. */
 const LONDON = 'Europe/London';
@@ -202,7 +202,7 @@ describe('buildCalendar', () => {
   it('pads the days outside the log instead of calling them skipped', () => {
     // A dashed box for the rest of the month says you missed days you have not
     // lived yet, and one before the first reading says you missed days before
-    // you started. Both are padding; only a gap BETWEEN readings is a real
+    // you started. Both are padding; only a gap between readings is a real
     // skipped day, which the gap test above pins.
     const [sep] = buildCalendar(
       [doc('2026-09-10T09:00:00Z', ['Happy/Calm']), doc('2026-09-12T09:00:00Z', ['Happy/Calm'])],
@@ -257,7 +257,7 @@ describe('buildCalendar', () => {
   });
 
   it('keeps a reading dated after today rather than trimming it away', () => {
-    // `last` is the LATER of the two, not `today`. A device with a fast clock,
+    // `last` is the later of the two, not `today`. A device with a fast clock,
     // or a document synced from one, must not vanish from the grid.
     const [sep] = buildCalendar(
       [doc('2026-09-14T09:00:00Z', ['Happy/Calm'])],

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expiryInfo, monthEnd, toMonth } from './expiry';
 
 /**
- * ⚠ The zone is pinned: date-only strings and the local clock disagree only in
+ * The zone is pinned: date-only strings and the local clock disagree only in
  * the hours when the local and UTC days differ, so a UTC runner would assert
  * nothing. `stubEnv` because `process.env.TZ` trips opposing lint rules.
  */
@@ -66,7 +66,7 @@ describe('expiryInfo across midnight, local time', () => {
 
 /**
  * A medicine box is printed MM/YYYY. The DATE column needs a day, so it stores
- * the month's LAST — good THROUGH June, not until the 1st. Every assertion here
+ * the month's last — good through June, not until the 1st. Every assertion here
  * is that the invented day never comes back out.
  */
 describe('expiryInfo at month precision', () => {

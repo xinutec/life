@@ -9,7 +9,7 @@ mat-dialog-content {
   // (`mat-dialog-title + .mat-mdc-dialog-content`). An `appearance="outline"`
   // field's floating label straddles the field's top border, so with no top
   // padding it is sheared by the content's overflow clip. Reserve the room here,
-  // on our OWN class — nothing in Material competes for `.dialog-body`, so this
+  // on our own class — nothing in Material competes for `.dialog-body`, so this
   // can't lose a specificity tie the way a `mat-dialog-content` override would.
   padding-top: 0.75rem;
 }

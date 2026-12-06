@@ -42,7 +42,7 @@ export class SyncStatus {
     this.now.set(at);
   }
 
-  /** The NEWEST success: keyed on the oldest, one quiet store would keep the
+  /** The newest success: keyed on the oldest, one quiet store would keep the
    *  whole app warning forever. */
   private readonly freshest = computed<number | null>(() => {
     const times = Object.values(this.lastOk()).filter((t): t is number => t !== undefined);

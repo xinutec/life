@@ -1,5 +1,5 @@
 /** Calendar days as people live them. One rule, because every copy of it had
- *  to get the same two things right: "today" is the READER'S local day, not
+ *  to get the same two things right: "today" is the reader'S local day, not
  *  Greenwich's (a day behind between midnight and 01:00 BST), and two civil
  *  dates are compared as dates, with no hours on either side to be wrong about. */
 

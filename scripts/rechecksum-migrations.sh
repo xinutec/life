@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Emit the SQL that re-blesses migrations whose COMMENTS changed.
+# Emit the SQL that re-blesses migrations whose comments changed.
 #
 # sqlx stores a SHA-384 of each applied migration and refuses to boot when the
 # file differs, which also freezes the reasoning in migration headers. This

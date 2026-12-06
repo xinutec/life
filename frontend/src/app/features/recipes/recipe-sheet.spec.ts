@@ -49,7 +49,7 @@ const catalogPick: ProductPick = {
 
 describe('RecipeSheet product linking', () => {
   it('keeps the line called what the cook calls it', async () => {
-    // The whole point of the link is that the two names DIFFER — the recipe
+    // The whole point of the link is that the two names differ — the recipe
     // says "cumin" and the shop says "Bart Ground Cumin 38g". Overwriting the
     // line with the shop's name would make the recipe unreadable to fix a
     // matching problem the link already fixes.

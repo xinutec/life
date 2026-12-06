@@ -28,7 +28,7 @@ $bottomnav-h: 60px;
 $rail-w: 220px;
 
 // The scaffold's bar, pinned: the surface and height through Material's own
-// tokens. Fixed to BOTH horizontal edges — required by the
+// tokens. Fixed to both horizontal edges — required by the
 // Android WebView (see .fab-anchor note in styles.scss).
 .topbar {
   --mat-toolbar-container-background-color: var(--mat-sys-surface-container);
@@ -42,7 +42,7 @@ $rail-w: 220px;
 }
 
 // Non-blocking "refreshing" cue: a thin line pinned just under the top bar while
-// a slow background /api/me refresh is in flight. It sits OVER the content,
+// a slow background /api/me refresh is in flight. It sits over the content,
 // never replacing it, so a returning user reads their data immediately (see the
 // delayed reveal in app.ts). Tucks under the toolbar's z-index so the bar reads
 // as part of the app chrome, not a page element.
@@ -53,7 +53,7 @@ $rail-w: 220px;
   z-index: 9;
 }
 
-// Persistent sync-health indicator — only rendered when NOT synced. Offline is
+// Persistent sync-health indicator — only rendered when not synced. Offline is
 // a calm, muted state (edits are safe locally); a real error is the warn colour
 // because "saved but not reaching the server" needs the eye.
 .sync-status {

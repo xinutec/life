@@ -1,5 +1,5 @@
 // Emotion chips + family hues (.emo, --emo-*) are global — see styles.scss.
-// This file owns only the picker's own layout. There is ONE scroll region: the
+// This file owns only the picker's own layout. There is one scroll region: the
 // dialog surface (.emotion-pane, styles.scss). The header+search pin to the top
 // and the selected set pins to the bottom via position:sticky, so they can't
 // nest a second scroller inside the surface.

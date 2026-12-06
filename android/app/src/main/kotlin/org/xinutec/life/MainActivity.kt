@@ -187,7 +187,7 @@ class MainActivity : WebShellActivity() {
             // is wrong or whether trying again is pointless.
             view.stopLoading()
             clearNextcloudCookies()
-            // And say WHY the login is being asked for twice. A silent retry still
+            // And say why the login is being asked for twice. A silent retry still
             // leaves you guessing: the recovery worked, but only the log knew it.
             showBanner(
                 "Your Nextcloud sign-in had expired, so it was refused. " +
@@ -263,7 +263,7 @@ class MainActivity : WebShellActivity() {
     }
 
     // Deliver the picked image URIs back to the waiting <input type=file>. The
-    // callback MUST be answered even on cancel, or the input stays blocked and
+    // callback must be answered even on cancel, or the input stays blocked and
     // won't reopen the picker on the next tap — a cancelled pick still arrives
     // here, and parseResult turns it into the null the WebView is waiting for.
     private val filePicker =

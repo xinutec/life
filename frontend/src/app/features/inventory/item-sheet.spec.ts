@@ -107,7 +107,7 @@ describe('ItemSheet product linking', () => {
   });
 
   it('a pick never overwrites a quantity the user already typed', async () => {
-    // A number already in the box is a measurement of THIS row — half a tub —
+    // A number already in the box is a measurement of this row — half a tub —
     // and the pack size is only what it held when it was new.
     const { cmp } = setup({
       pick: {
@@ -211,7 +211,7 @@ describe('ItemSheet expiry precision', () => {
   });
 
   it('stores a picked month as its LAST day', () => {
-    // 06/2028 is good THROUGH June. The 1st would expire it twenty-nine days
+    // 06/2028 is good through June. The 1st would expire it twenty-nine days
     // early, which for a prescription is the expensive direction to be wrong.
     const { cmp } = setup();
     cmp.setPrecision('month');

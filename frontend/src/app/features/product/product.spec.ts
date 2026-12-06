@@ -183,7 +183,7 @@ describe('ProductPage', () => {
   it('links the exact listing a price came from, and rows stay uniquely keyed', () => {
     // A shop can list one product twice (two Asda CINs on one EAN). The backend
     // collapses the price to that shop's cheapest listing; the link must follow
-    // the price to THAT listing, and the row keys must stay distinct — keying by
+    // the price to that listing, and the row keys must stay distinct — keying by
     // the display label would collide and break the @for track.
     const { page } = setup({
       ...DETAIL,
@@ -284,7 +284,7 @@ describe('ProductPage', () => {
     });
     const { page, api } = setup(UNLISTED, { hit: confirmed, from_cache: false, searched: true });
     page.finder.find('asda');
-    // Asks the backend about THIS product at THIS shop; it owns both the cache
+    // Asks the backend about this product at this shop; it owns both the cache
     // check and the barcode match (products::asda::match_barcode).
     expect(api.findAtShop).toHaveBeenCalledWith(42, 'asda');
     expect(lookup(page, 'asda').state).toBe('found');
@@ -483,7 +483,7 @@ describe('ProductPage', () => {
     const barcodesFor = (id: string) =>
       reported.filter((l) => l.external_id === id).map((l) => l.barcode);
     expect(barcodesFor('271100')).toContain('5000169000000');
-    // And the matching one is filed under the barcode WE asked about, so the
+    // And the matching one is filed under the barcode we asked about, so the
     // next lookup for it hits memory instead of walking the shop again.
     expect(barcodesFor('271105')).toContain('5063089281581');
   });
@@ -960,7 +960,7 @@ describe('ProductPage', () => {
   });
 
   it('clears the file input, so the same photo can be picked again after a failure', () => {
-    // Picking the SAME file twice fires no change event unless the value is
+    // Picking the same file twice fires no change event unless the value is
     // cleared — so a retry with the same photo would silently do nothing, which
     // looks exactly like the upload being ignored.
     const { page } = setup();

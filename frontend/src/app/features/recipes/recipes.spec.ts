@@ -119,7 +119,7 @@ describe('Cooked it', () => {
     c.cookIt(recipe);
     expect(api.cookRecipe).toHaveBeenCalledWith(3);
     expect(c.cookedFor(3)).toEqual(report);
-    // Counts the lines that MOVED, not the lines that came back.
+    // Counts the lines that moved, not the lines that came back.
     expect(feedback.notify).toHaveBeenCalledWith('Took 1 of 2 off the shelf.');
   });
 

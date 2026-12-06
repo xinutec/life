@@ -26,7 +26,7 @@ if (!method || !path) {
 if (!path.startsWith('/')) throw new Error(`path must start with "/": ${path}`);
 if (body !== undefined) JSON.parse(body); // fail here, not inside the browser
 
-// `eval` against an already-open tab, NOT `run`: `run` navigates, which tears
+// `eval` against an already-open tab, not `run`: `run` navigates, which tears
 // down the SPA's context mid-script — after its first write has landed.
 const host = new URL(BASE).host;
 const js = `

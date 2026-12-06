@@ -46,7 +46,7 @@ describe('monotonePath', () => {
   it('keeps every segment between its own two points, for any series', () => {
     // The stronger form: no segment strays past either end it joins, so a dip
     // between two good days is never drawn. Seeded, so a failure reproduces.
-    // (A tangent too SHALLOW stays inside too; only exact values could see it.)
+    // (A tangent too shallow stays inside too; only exact values could see it.)
     let seed = 7;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let run = 0; run < 200; run++) {

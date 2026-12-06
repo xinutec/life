@@ -23,7 +23,7 @@
       border-color: var(--mat-sys-primary);
       background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
     }
-    // A half-step lights BOTH its faces, each at half strength: two faces at full
+    // A half-step lights both its faces, each at half strength: two faces at full
     // strength would read as "I felt two things", which is the claim a half-step
     // exists to avoid. Half-lit, they read as one reading spanning both.
     &.on.half {

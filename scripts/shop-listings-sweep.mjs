@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Find Asda listings for catalogue products that have none.
 //
-// ⚠ Discovery is by name (Asda's search ignores EANs), but a hit is linked ONLY
+// Discovery is by name (Asda's search ignores EANs), but a hit is linked only
 // when its barcode equals the product's; the rest are reported and skipped. Many
 // stay unlinked (own-brand barcodes differ from the OFF EAN; Asda lacks some
 // items), which beats a wrong link that looks right.
@@ -65,7 +65,7 @@ const api = (method, path, body) =>
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The catalogue has no list-all endpoint — `/api/products?q=` is a substring
-// search capped at 20. So the set comes from the CUPBOARD, which is the better
+// search capped at 20. So the set comes from the cupboard, which is the better
 // set anyway: a price is worth gathering for something you own, not for every
 // row the catalogue happens to hold.
 const items = api('GET', '/api/items').filter((i) => i.product_id && i.barcode);
@@ -77,7 +77,7 @@ const askedRecently = (id) => {
 };
 
 // De-duplicated: two cupboard rows of the same thing are one product to price.
-// "Already listed" means a listing ATTACHED at this shop, read from the product
+// "Already listed" means a listing attached at this shop, read from the product
 // itself: coverage also counts sightings, which are exactly the products most
 // worth linking.
 const seen = new Set();
@@ -108,7 +108,7 @@ for (const [i, p] of todo.entries()) {
     // A search that fails is not a product that does not exist. Say so, and
     // leave it for another run rather than recording an absence.
     console.log(`  ?  ${p.id}  search failed  | ${p.name}`);
-    continue; // NOT recorded: the shop did not answer, so nothing was learned
+    continue; // Not recorded: the shop did not answer, so nothing was learned
   }
   if (commit) {
     state[`${source}:${p.id}`] = Date.now();

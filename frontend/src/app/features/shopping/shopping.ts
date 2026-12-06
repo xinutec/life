@@ -56,7 +56,7 @@ export class Shopping {
   readonly doneCount = computed(() => this.items().filter((i) => i.done).length);
   readonly syncError = this.store.syncError;
 
-  // Where things are SOLD, from earlier lookups: never whether they are on the
+  // Where things are sold, from earlier lookups: never whether they are on the
   // shelf, and it costs the shops nothing.
 
   private readonly coverage = signal<Map<string, Source[]>>(new Map());

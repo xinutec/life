@@ -50,7 +50,7 @@ describe('WellbeingCheckin', () => {
     const c = fixture.componentInstance;
     await c.log(4);
     await c.log(3); // "4 — no, a bit lower than that"
-    // ONE entry, amended — not a 4 and then a 3, which would say the mood dropped.
+    // One entry, amended — not a 4 and then a 3, which would say the mood dropped.
     expect(store.add).toHaveBeenCalledTimes(1);
     expect(store.patch).toHaveBeenCalledWith('u1', { scoreTenths: 35 });
   });

@@ -64,7 +64,7 @@ function setup(
 }
 
 /** A purchase as the server sends it. Named so the two tests below read as
- *  being about what is SHOWN, not about assembling a fixture. */
+ *  being about what is shown, not about assembling a fixture. */
 function purchase(over: Partial<Purchase> = {}): Purchase {
   return {
     id: 1,

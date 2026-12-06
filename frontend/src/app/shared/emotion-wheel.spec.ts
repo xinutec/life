@@ -96,7 +96,7 @@ describe('emotion-wheel', () => {
   });
 
   it('makes every twinned name say what its own core contributes', () => {
-    // A duplicated name is only useful if the gloss tells you WHICH one you are
+    // A duplicated name is only useful if the gloss tells you which one you are
     // choosing, so every twin must say what its own core contributes.
     const twins = EMOTION_NODES.filter(
       (n) => EMOTION_NODES.filter((m) => m.name === n.name).length > 1,
@@ -112,7 +112,7 @@ describe('emotion-wheel', () => {
 
   it('keeps a duplicated name distinct per core', () => {
     // "Embarrassed" is under both Sad › Hurt and Disgusted › Disapproving, and
-    // "Disappointed" is a Sad LEAF as well as a Disgusted GROUP. Each is its own
+    // "Disappointed" is a Sad leaf as well as a Disgusted group. Each is its own
     // feeling with its own gloss; only the qualified token can tell them apart,
     // which is why storage uses tokens and nothing else.
     expect(emotionNode('Sad/Embarrassed')?.core).toBe('Sad');

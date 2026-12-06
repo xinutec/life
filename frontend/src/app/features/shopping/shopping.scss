@@ -4,7 +4,7 @@
   gap: 0.5rem;
 }
 
-// Sticks just ABOVE the fixed bottom nav (not behind it) so "Got N → inventory"
+// Sticks just above the fixed bottom nav (not behind it) so "Got N → inventory"
 // stays reachable while scrolling. The add-FAB stays visible mid-shop, so the
 // bar stops short of the bottom-right corner and leaves it to the FAB.
 .bought-actions {

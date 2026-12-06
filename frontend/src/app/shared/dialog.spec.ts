@@ -37,7 +37,7 @@ describe('Dialog', () => {
     expect(title?.textContent).toContain('Find on Waitrose');
     expect(content).toBeTruthy();
     expect(actions).toBeTruthy();
-    // Adjacency is the load-bearing property: the title must DIRECTLY precede the
+    // Adjacency is the load-bearing property: the title must directly precede the
     // content (that's the selector Material uses to zero the top padding), and the
     // actions bar comes right after.
     expect(title?.nextElementSibling?.tagName).toBe('MAT-DIALOG-CONTENT');

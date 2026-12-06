@@ -28,7 +28,7 @@ html {
     )
   );
 
-  // Wellbeing score colour ramp — the ONE source of truth for the check-in
+  // Wellbeing score colour ramp — the one source of truth for the check-in
   // faces, the trend-chart dots and the history timeline. A diverging scale
   // through the neutral: strong red (awful) → soft red → grey (okay) → soft
   // green → green (great). Every step references a --mat-sys token, so it
@@ -136,7 +136,7 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-// ⚠ The class is repeated to win a specificity fight. On Today's "Expiring
+// The class is repeated to win a specificity fight. On Today's "Expiring
 // soon" card the expiry is a list row's trailing meta, which Material colours
 // and weights with a three-class rule; four classes win regardless of
 // stylesheet order.
@@ -363,7 +363,7 @@ button.danger {
 }
 
 // The emotion picker fills the screen and owns its own padding, so strip the
-// dialog surface's default inset and rounding. The surface is the picker's ONE
+// dialog surface's default inset and rounding. The surface is the picker's one
 // scroll region (its header/footer pin with position:sticky).
 .emotion-pane .mat-mdc-dialog-surface {
   padding: 0;
@@ -408,7 +408,7 @@ button.danger {
 
 /* An icon has exactly one correct size, so it never absorbs flex shrink.
  * Material's `overflow: hidden` on `mat-icon` drops a flex item's `min-width: auto`
- * floor to 0, so a squeezed icon is CLIPPED to a fragment of its glyph. Said once
+ * floor to 0, so a squeezed icon is clipped to a fragment of its glyph. Said once
  * here, since it is always right (DL-ANGULAR-ICON-SHRINK). */
 mat-icon {
   flex-shrink: 0;

@@ -118,7 +118,7 @@ export class ItemSheet {
 
   readonly expiryMonth = computed(() => toMonth(this.form().expiry));
 
-  /** Stored as the month's LAST day: 06/2028 is good through June. */
+  /** Stored as the month's last day: 06/2028 is good through June. */
   setExpiryMonth(month: string | null): void {
     this.patch({ expiry: month ? monthEnd(month) : null });
   }

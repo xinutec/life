@@ -60,7 +60,7 @@ describe('PurchaseDialog', () => {
   });
 
   it('refuses a warranty that is not whole months, and says which it wants', () => {
-    // "2" meaning two YEARS is the mistake a months box invites, and 2.5 is the
+    // "2" meaning two years is the mistake a months box invites, and 2.5 is the
     // shape it arrives in. Rounding it to 2 months would store cover nobody was
     // given and look exactly like a real answer.
     const { cmp } = setup();

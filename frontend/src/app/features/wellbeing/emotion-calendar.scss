@@ -38,7 +38,7 @@
 }
 
 .box {
-  // ⚠ Centre EXPLICITLY: a real day is a <button>, centred by the user agent;
+  // Centre explicitly: a real day is a <button>, centred by the user agent;
   // a skipped day is a <span>, which is not.
   display: flex;
   align-items: center;
@@ -113,7 +113,7 @@
   position: sticky;
   bottom: 60px;
   z-index: 6; // above the nav's shadow, below the nav itself (10)
-  // ⚠ BOUNDED AS A WHOLE, not per part: a wide selection would otherwise grow
+  // Bounded as a whole, not per part: a wide selection would otherwise grow
   // the panel past the screen and hide the calendar it summarises.
   display: flex;
   flex-direction: column;
@@ -137,7 +137,7 @@
     font: var(--mat-sys-label-medium);
     color: var(--mat-sys-on-surface-variant);
   }
-  // Says what the chips ARE: a read-only summary of the days above, not a set
+  // Says what the chips are: a read-only summary of the days above, not a set
   // you are editing. Without it the panel looks like a picker.
   .lead {
     margin: 0 0 0.5rem;
@@ -166,7 +166,7 @@
   .n {
     margin-left: 0.3rem;
     // One step down the M3 scale from the chip's own label-large, not an ad-hoc
-    // ratio. ⚠ `font-variant-numeric` comes AFTER: the `font` shorthand resets
+    // ratio. `font-variant-numeric` comes after: the `font` shorthand resets
     // it, so the other order silently loses the tabular figures.
     font: var(--mat-sys-label-small);
     font-variant-numeric: tabular-nums;

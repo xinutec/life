@@ -28,7 +28,7 @@ describe('local-time', () => {
   });
 
   it('refuses a half-typed value', () => {
-    // `new Date('2026-08-')` is a VALID date to V8's fallback parser, so the
+    // `new Date('2026-08-')` is a valid date to V8's fallback parser, so the
     // shape has to be checked before parsing or a mid-keystroke field submits a
     // time nobody chose.
     for (const partial of ['', '  ', '2026-08-', '2026-08-15', '2026-08-15T10']) {

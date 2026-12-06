@@ -2,7 +2,7 @@
 #!nix-shell -i bash -p curl jq
 # Seed a demo house (rooms, cupboards, layers, items, a recipe) for local dev.
 # Requires the server running with DEV_LOGIN_USER set (see .env). Idempotent it
-# is NOT — re-running adds duplicates; reset with scripts/dev-db.sh + drop .dev.
+# is not — re-running adds duplicates; reset with scripts/dev-db.sh + drop .dev.
 #
 #   ./scripts/seed-demo.sh
 #   BASE=http://127.0.0.1:8080 ./scripts/seed-demo.sh

@@ -99,7 +99,7 @@ describe('Todo', () => {
     const { fixture, store, graph, dismissed$ } = setup();
     fixture.componentInstance.remove(doc({ ulid: 'a' }));
     expect(store.remove).toHaveBeenCalledWith('a');
-    // Links are NOT removed yet — an undo must be able to bring them back.
+    // Links are not removed yet — an undo must be able to bring them back.
     expect(graph.removeLinksForTodo).not.toHaveBeenCalled();
     dismissed$.next(); // snackbar closed with no undo
     expect(graph.removeLinksForTodo).toHaveBeenCalledWith('a');
@@ -110,7 +110,7 @@ describe('Todo', () => {
     fixture.componentInstance.remove(doc({ ulid: 'a', id: 5 }));
     action$.next(); // user hit Undo
     expect(store.undoDelete).toHaveBeenCalledExactlyOnceWith(doc({ ulid: 'a', id: 5 }));
-    dismissed$.next(); // snackbar then closes — links must STILL not be removed
+    dismissed$.next(); // snackbar then closes — links must still not be removed
     expect(graph.removeLinksForTodo).not.toHaveBeenCalled();
   });
 

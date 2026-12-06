@@ -135,9 +135,9 @@ describe('AuthState', () => {
 
 /** The pull must keep going on its own.
  *
- *  `live: true` is not enough: without a pull stream RxDB performs the FIRST
+ *  `live: true` is not enough: without a pull stream RxDB performs the first
  *  pull and nothing after it, so an open tab silently freezes at whatever the
- *  server held when it loaded. This asserts a SECOND pull happens unprompted. */
+ *  server held when it loaded. This asserts a second pull happens unprompted. */
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -186,7 +186,7 @@ describe('startHttpReplication', () => {
       identifier: 'poll-spec-sync',
       path: '/api/sync/entries',
       syncError,
-      // ⚠ The REAL SyncStatus: a partial stub cast to it fails at runtime, not
+      // The real SyncStatus: a partial stub cast to it fails at runtime, not
       // at compile time, when a method is added.
       syncStatus,
       label: 'wellbeing sync',

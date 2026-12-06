@@ -127,7 +127,7 @@ pub fn note_hash(note: &str) -> String {
     hex::encode(Sha256::digest(note.trim().as_bytes()))
 }
 
-/// The user's tagged check-ins, newest first, through YESTERDAY (UTC) only: the
+/// The user's tagged check-ins, newest first, through yesterday (UTC) only: the
 /// prompt stays byte-identical all day for the prefix cache. `id DESC` makes the
 /// set deterministic.
 pub async fn fetch_examples(

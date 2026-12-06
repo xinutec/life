@@ -133,10 +133,10 @@ describe('replication upstream — local writes actually push', () => {
     await doc!.remove();
     await replication.awaitInSync();
     await vi.waitFor(() => expect(pushed).toHaveLength(2));
-    // The tombstone carries the FULL last-known document, not a stripped
+    // The tombstone carries the full last-known document, not a stripped
     // {ulid,_deleted} — the delete-push has every content field it had when
     // alive. The backend relies on this: WellbeingDoc.score_tenths is a required
-    // u8 and push validation runs check_tenths on EVERY entry incl. tombstones,
+    // u8 and push validation runs check_tenths on every entry incl. tombstones,
     // so a delete whose body lost `score` would 400 on serde/validation and the
     // delete would never reach the server. Assert the fields survive the delete.
     expect(pushed[1]).toMatchObject({
@@ -183,7 +183,7 @@ describe('replication upstream — local writes actually push', () => {
     // The -v2 heal / concurrent-edit path: the server rejects a stale-rev push,
     // returns its current row as a conflict, RxDB runs our conflict handler's
     // 3-way merge, and re-pushes the result. This device changed `score`; the
-    // OTHER device changed `note`. Neither edit may be lost.
+    // Other device changed `note`. Neither edit may be lost.
     const server = new Map<string, WithDeleted<Doc>>();
     server.set('u1', {
       ulid: 'u1',
@@ -236,7 +236,7 @@ describe('replication upstream — local writes actually push', () => {
     await vi.waitFor(() => {
       const cur = server.get('u1')!;
       expect(cur.score).toBe(5); // my edit landed
-      expect(cur.note).toBe('from other device'); // their edit was NOT clobbered
+      expect(cur.note).toBe('from other device'); // their edit was not clobbered
     });
     expect(pushRounds).toBeGreaterThanOrEqual(2); // a conflict round, then an accept
     await db.close();

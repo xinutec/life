@@ -53,7 +53,7 @@ if (!shop || !op) {
   process.exit(2);
 }
 
-// Waitrose is the only ShopProvider. Asda's search is answered SERVER-side
+// Waitrose is the only ShopProvider. Asda's search is answered server-side
 // (`GET /api/products/shop/asda?q=`), so there is no {url, js} pair to drive;
 // the error says so rather than "unknown shop".
 const { WAITROSE } = await import('../frontend/src/app/shops/waitrose.ts');

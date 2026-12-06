@@ -123,7 +123,7 @@ describe('field-level 3-way merge', () => {
   it('traces the per-field merge outcome so the path is observable', async () => {
     const { resolve, trace } = setup();
     // Three fields move at once: I renamed + repriced; the other device set the
-    // unit and ALSO renamed (a real collision on name).
+    // unit and also renamed (a real collision on name).
     const real = { ...base, name: 'Skyr', unit: 'kg', rev: 6 };
     const mine = { ...base, name: 'Kefir', quantity: 4 };
     await resolve(real, mine);
@@ -168,9 +168,9 @@ describe('field-level 3-way merge', () => {
   });
 
   it('array-valued fields (emotions) compare by value, not reference', async () => {
-    // Regression: emotions is the first array field. Object.is([],[]) is false,
-    // so a plain identity compare made every check-in look forever-changed and
-    // flagged a spurious conflict on any rev race.
+    // Emotions is the first array field. Object.is([],[]) is false, so a plain
+    // identity compare would make every check-in look forever-changed and flag a
+    // spurious conflict on any rev race.
     interface ArrDoc {
       ulid: string;
       rev: number;
@@ -227,9 +227,9 @@ describe('field-level 3-way merge', () => {
     expect(handler.isEqual(base, { ...base }, 'test')).toBe(true);
     expect(handler.isEqual(base, { ...base, rev: 6 }, 'test')).toBe(false);
     expect(handler.isEqual(base, { ...base, _deleted: true }, 'test')).toBe(false);
-    // THE push-loss regression: an edit changes content but not rev (revs are
-    // server-minted). isEqual=true here told RxDB's upstream "already
-    // replicated" and the edit was silently never pushed.
+    // The push-loss case: an edit changes content but not rev (revs are
+    // server-minted). isEqual=true here would tell RxDB's upstream "already
+    // replicated", and the edit would silently never be pushed.
     expect(handler.isEqual(base, { ...base, name: 'Kefir' }, 'test')).toBe(false);
     expect(handler.isEqual(base, { ...base, quantity: 3 }, 'test')).toBe(false);
     // undefined and null are the same absence (wire sends null explicitly).
@@ -252,13 +252,13 @@ describe('field-level 3-way merge', () => {
 
   it('the spec is exhaustive and type-directed (compile-time guarantees)', () => {
     // These assertions are enforced by tsc at build time — @ts-expect-error
-    // FAILS the build if the error it guards ever stops occurring. This is what
+    // Fails the build if the error it guards ever stops occurring. This is what
     // makes the two sync-bug classes unrepresentable rather than merely tested.
     interface Content {
       title: string;
       tags: string[];
     }
-    // @ts-expect-error — missing 'tags': a spec must list EVERY content field
+    // @ts-expect-error — missing 'tags': a spec must list every content field
     // (this is what prevents the push-loss bug — a dropped field won't compile).
     const missingField: FieldSpec<Content> = { title: 'value' };
     // @ts-expect-error — 'value' identity-compares an array; only 'array' is

@@ -240,7 +240,7 @@ describe('Wellbeing history', () => {
     });
 
     /** jsdom has no layout, so the rail is given a phone's geometry and a
-     *  scrollLeft that ROUNDS on write, as a browser's does. That rounding is
+     *  scrollLeft that rounds on write, as a browser's does. That rounding is
      *  the fault under test — take it away and this test cannot fail. */
     it('ignores a scroll reporting the position the re-seat itself left', async () => {
       const { fixture } = setup(month());
@@ -272,7 +272,7 @@ describe('Wellbeing history', () => {
       expect(el.scrollLeft).toBe(seated);
       expect(c.endMs()).toBe(settled);
 
-      // ⚠ A guard that ignored EVERY scroll would pass the two lines above, so a
+      // A guard that ignored every scroll would pass the two lines above, so a
       // real pan must still land.
       el.scrollLeft = seated - 40;
       c.onPan(el);

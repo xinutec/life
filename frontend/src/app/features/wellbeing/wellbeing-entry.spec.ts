@@ -148,7 +148,7 @@ describe('WellbeingEntry (edit sheet)', () => {
 
   it('does not flush the seeded note when a remote edit arrives (no typing)', () => {
     // The sheet opened on a note; another device changed it while open and the
-    // user never touched the field. Dismissing must NOT write the stale original
+    // user never touched the field. Dismissing must not write the stale original
     // back over the remote edit.
     const { fixture, store, items$ } = setup(doc({ note: 'original' }));
     items$.next([doc({ note: 'edited elsewhere' })]);

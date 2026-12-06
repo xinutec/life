@@ -74,7 +74,7 @@ describe('matchesIdentity', () => {
   });
 
   it('two barcodeless, unlinked rows with different names are different things', () => {
-    // A missing link or barcode on both sides is NOT evidence of sameness: the
+    // A missing link or barcode on both sides is not evidence of sameness: the
     // name has to say so.
     expect(matchesIdentity(doc({ name: 'Milk' }), identity({ name: 'Oat milk' }))).toBe(false);
   });

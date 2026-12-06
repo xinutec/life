@@ -4,7 +4,7 @@ import { BinDay } from './models';
 import { nextCollections, shortKind } from './bins';
 
 /**
- * ⚠ The zone is pinned: date-only strings and the local clock disagree only in
+ * The zone is pinned: date-only strings and the local clock disagree only in
  * the hours when the local and UTC days differ, so a UTC runner would assert
  * nothing. `stubEnv` because `process.env.TZ` trips opposing lint rules.
  */
@@ -111,7 +111,7 @@ const AFTER_MIDNIGHT = new Date('2026-08-14T23:30:00Z');
  * The hour when the local day and the UTC day are different days.
  *
  * Every other case here is set mid-morning UTC, where the two agree. Between
- * midnight and 01:00 BST a collection happening THAT MORNING must still read as
+ * midnight and 01:00 BST a collection happening that morning must still read as
  * "today".
  */
 describe('nextCollections across midnight, local time', () => {

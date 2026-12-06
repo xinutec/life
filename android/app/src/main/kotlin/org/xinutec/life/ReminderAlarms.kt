@@ -32,7 +32,7 @@ fun nextDaily(whenMs: Long, nowMs: Long, zone: ZoneId): Long {
 /**
  * Alarms for reminders, and the list of them kept on the phone.
  *
- * ⚠ Android drops every alarm on a reboot and on an app update, and the web app
+ * Android drops every alarm on a reboot and on an app update, and the web app
  * only re-arms when it is opened, which is exactly when a reminder is not
  * needed. The stored list is what [ReminderRestoreReceiver] re-arms from.
  */

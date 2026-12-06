@@ -2,7 +2,7 @@
  *  gloss. Based on the Geoffrey Roberts Feelings Wheel, extended where it lacks a
  *  real feeling. A secondary group is a valid answer on its own.
  *
- *  ⚠ Identity is the token `Core/Name` ([[emotionToken]]), not the word: some
+ *  Identity is the token `Core/Name` ([[emotionToken]]), not the word: some
  *  leaves sit under two cores. Stored emotions are tokens, so adding to the wheel
  *  cannot re-point a record. */
 
@@ -201,7 +201,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           { name: 'Calm', desc: 'Unhurried and untroubled; nothing is pulling at you.' },
           {
             // Calm is nothing pulling at you; this is your guard down, which is
-            // a different thing and commonly arrives WITH tiredness — a pairing
+            // a different thing and commonly arrives with tiredness — a pairing
             // Calm cannot express, because it denies there was anything being
             // held up in the first place.
             name: 'Relaxed',
@@ -214,7 +214,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: "You've stopped fighting what you can't change, and you're settled.",
           },
           {
-            // Comfort that ARRIVES, from something outside you. The rest of this
+            // Comfort that arrives, from something outside you. The rest of this
             // group is comfort by absence — Calm is nothing pulling at you,
             // Relieved is a dread that didn't land. Neither has a word for the
             // wind through the window, the warmth, the sound doing the work.
@@ -229,7 +229,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: 'Told it is likely fine, by someone whose word you trust, before you know.',
           },
           {
-            // Where you ARE, rather than how things are going. Not Absorbed
+            // Where you are, rather than how things are going. Not Absorbed
             // (attention swallowed by a task, the world falling away — here the
             // world is precisely what you are in) and not Calm (which says
             // nothing is pulling at you, but nothing about where you are).
@@ -261,7 +261,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: "Glad at someone else's good fortune or success, purely for their sake.",
           },
           {
-            // The rest of this group is warmth you DIRECT at someone; this is
+            // The rest of this group is warmth you direct at someone; this is
             // warmth that arrives and lands on you. Not Awestruck (which is about
             // scale) and not Tender (which is aimed at someone hurting) — the
             // wheel had no word for being affected.
@@ -300,7 +300,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: "Working toward a better feeling you haven't reached yet — trying, on the days it doesn't come on its own.",
           },
           {
-            // Not Reaching, which is the EFFORT of getting better on a day it
+            // Not Reaching, which is the effort of getting better on a day it
             // won't come by itself, and not Hopeful, which expects good things
             // ahead. This is the observation that you are already further along
             // than you were — improvement you can feel, without having arrived.
@@ -316,7 +316,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: "Keen for something that's on its way, and wanting it here now.",
           },
           {
-            // Not Eager, its neighbour, which is wanting a thing to ARRIVE, and
+            // Not Eager, its neighbour, which is wanting a thing to arrive, and
             // not `Powerful/Energised`, which is fuel in the tank with nothing
             // it is about. This is charge about something in particular — the
             // kind that keeps you up past when you meant to sleep. Roberts put
@@ -381,7 +381,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           { name: 'Abandoned', desc: 'Left alone by those you counted on.' },
           { name: 'Longing', desc: "Aching for someone or something that isn't here." },
           {
-            // Longing for a PLACE you belong in, felt while away from it. Not
+            // Longing for a place you belong in, felt while away from it. Not
             // Wistful, which aches for a time; home still exists and is the
             // place you want to be instead of here.
             name: 'Homesick',
@@ -389,7 +389,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           },
           {
             // Longing aches for a person, a place, a thing. This aches for a
-            // TIME, and it is fond rather than painful — the bittersweet one. It
+            // Time, and it is fond rather than painful — the bittersweet one. It
             // sits under Sad because there is a real pang in it, not only a
             // thought; `Neutral/Reflective` is where the same noticing goes when
             // it doesn't ache.
@@ -404,14 +404,14 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
         leaves: [
           {
             // The exposure left behind — being the one things get done to. What
-            // someone DID to you is Angry › Bitter › Violated.
+            // someone did to you is Angry › Bitter › Violated.
             name: 'Victimised',
             desc: 'Something was done to you, and it left you open to it happening again.',
           },
           { name: 'Fragile', desc: 'Easily broken or overwhelmed; delicate right now.' },
           {
             // Twin of `Happy/Sensitive`, which sits under Trusting and means being
-            // OPEN — finely attuned, safe enough to feel. This is the everyday
+            // Open — finely attuned, safe enough to feel. This is the everyday
             // reading of the word: thin-skinned today, everything landing harder
             // than it would on another day. Not Fragile, which says you might break;
             // this says the volume is up. Recording it as Happy — or as Fragile —
@@ -488,7 +488,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: 'Pulled back from people — not to shut them out; there is nothing to give.',
           },
           {
-            // Twin of `Angry/Numb`, same reason. NOT Empty, which is hollowness —
+            // Twin of `Angry/Numb`, same reason. Not Empty, which is hollowness —
             // this is anaesthesia: the feeling is there, your access to it is not.
             name: 'Numb',
             desc: "Deadened — you can tell there's something to feel and you can't reach it.",
@@ -496,7 +496,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           {
             // Twin of `Fearful/Worthless`, whose home is Roberts' — fear of your own
             // insufficiency. But on a flat low day this is not fear, and picking the
-            // only copy there recorded the day as FEAR and coloured the trend chart
+            // only copy there recorded the day as Fearful and coloured the trend chart
             // accordingly. This is the top of the ladder the group already holds:
             // Low, Empty, Inferior — and then nothing.
             name: 'Worthless',
@@ -528,7 +528,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           { name: 'Estranged', desc: 'Grown apart from people you were once close to.' },
           { name: 'Out of place', desc: "You don't fit here, though no one has shut you out." },
           {
-            // Alone in an EXPERIENCE, not alone in a room. Isolated and Lonely
+            // Alone in an experience, not alone in a room. Isolated and Lonely
             // both claim an absence of people, and picking one of them when the
             // people are right there records the wrong loneliness. Applies to
             // anything carried unshared — a diagnosis, a grief, a debt nobody
@@ -566,7 +566,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           {
             // Every other group under Disgusted points outward; the whole core had
             // no way to turn on you. Twin of `Sad/Ashamed`, which sits under Guilty
-            // and is about having fallen SHORT — a matter of standards, and it can
+            // and is about having fallen short — a matter of standards, and it can
             // pass. This one is not about what you did: it is being repelled by
             // yourself, which is why it belongs to disgust and not to sorrow.
             name: 'Ashamed',
@@ -669,7 +669,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
         name: 'Distant',
         desc: 'Anger that withdraws and shuts down.',
         leaves: [
-          // Both have a twin under Sad › Depressed. Here the anger is the POINT:
+          // Both have a twin under Sad › Depressed. Here the anger is the point:
           // shutting down is what this anger does instead of shouting.
           {
             name: 'Withdrawn',
@@ -722,7 +722,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           { name: 'Worried', desc: 'Anxiously turning over what could go wrong.' },
           {
             // Something demanding is coming and you are already stiffening for
-            // it. Not Dread, which needs the thing to be BAD and certain — what
+            // it. Not Dread, which needs the thing to be bad and certain — what
             // is coming here may be neither, only costly. The positive twin,
             // `Happy/Safe`, is glossed "not braced for anything"; the wheel
             // named this state in a negation before it had a word for it.
@@ -898,7 +898,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
           },
           {
             // Sleepy and Unfocused point at sleep, Exhausted at the body. None
-            // of them names the cost of PEOPLE — which does not show in an
+            // of them names the cost of people — which does not show in an
             // energy score, and lifts as soon as the room empties.
             name: 'Drained',
             desc: 'Spent by company rather than by effort or short sleep.',
@@ -1036,7 +1036,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
       },
       {
         // Turned inward without being pulled up or down. The wheel could record
-        // thinking that HURTS (Sad) or that FRIGHTENS (Fearful), and level
+        // thinking that hurts (Sad) or that frightens (Fearful), and level
         // not-thinking (Flat) — but not the ordinary act of turning something
         // over, which is neither. Noticing you have changed is not the same as
         // minding, and a wheel with no word for the noticing forces the minding.
@@ -1048,8 +1048,8 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: 'Quietly turning something over; it has some weight, but it is not troubling you.',
           },
           {
-            // Deliberately NOT `Fearful/Unsure`, which sits under Insecure and
-            // means doubting YOURSELF. This is doubt about what is true or what
+            // Deliberately not `Fearful/Unsure`, which sits under Insecure and
+            // means doubting yourself. This is doubt about what is true or what
             // you are noticing — "I feel different, but I'm not sure" — and
             // filing that under fear would record a worry nobody had.
             name: 'Uncertain',
@@ -1077,7 +1077,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
         desc: 'Alongside it rather than in it — present, and not part of what is going on.',
         leaves: [
           {
-            // Not `Angry/Withdrawn` (pulled back AT someone) and not `Sad/Numb`
+            // Not `Angry/Withdrawn` (pulled back at someone) and not `Sad/Numb`
             // (feeling gone where there was some). Here nothing is reaching you
             // and nothing has to. When the distance IS distressing it is one of
             // those two — or this one combined with them; grey on its own would
@@ -1086,7 +1086,7 @@ export const EMOTION_WHEEL: readonly EmotionCore[] = [
             desc: 'Watching it from outside; nothing is reaching you, and nothing has to.',
           },
           {
-            // Not Detached, which is you stepping outside; here it is the WORLD
+            // Not Detached, which is you stepping outside; here it is the world
             // that is off — real things looking fake, as if staged. Not `Not
             // myself`, which is about your own workings.
             name: 'Unreal',

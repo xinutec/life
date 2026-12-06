@@ -12,7 +12,7 @@ mat-list {
   max-width: 100%;
   // The ellipsis truncates at a character boundary, so the head box is a little
   // wider than its visible text — with the browser's default underline that gap
-  // reads as TWO links rather than one filename. Colour carries the affordance;
+  // reads as two links rather than one filename. Colour carries the affordance;
   // the row is a link target anyway.
   text-decoration: none;
   color: var(--mat-sys-primary);
