@@ -1,13 +1,12 @@
 //! Persistence for recipes and their ingredients.
 
-use crate::recipes::types::RecipeId;
 use std::collections::HashMap;
 
 use anyhow::Result;
-use sqlx::MySqlPool;
+use sqlx::{MySqlConnection, MySqlPool};
 
 use super::cooking::{self, CookedLine};
-use super::types::{NewRecipe, Recipe, RecipeIngredient};
+use super::types::{NewRecipe, Recipe, RecipeId, RecipeIngredient};
 use crate::inventory::repo as inventory_repo;
 use crate::inventory::types::ItemEvent;
 use crate::products::ids::ProductId;
@@ -124,6 +123,29 @@ pub async fn get_recipe(
     }))
 }
 
+/// The ingredient lines in recipe order, inside the caller's transaction.
+async fn insert_ingredients(
+    tx: &mut MySqlConnection,
+    recipe_id: RecipeId,
+    ingredients: &[RecipeIngredient],
+) -> Result<()> {
+    for (i, ing) in ingredients.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO recipe_ingredients (recipe_id, name, product_id, quantity, unit, sort_order) \
+             VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(recipe_id)
+        .bind(&ing.name)
+        .bind(ing.product_id)
+        .bind(ing.quantity)
+        .bind(&ing.unit)
+        .bind(i32::try_from(i)?)
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
+
 pub async fn create_recipe(
     pool: &MySqlPool,
     user_id: UserId<'_>,
@@ -141,20 +163,7 @@ pub async fn create_recipe(
     .await?;
     let id = RecipeId(res.last_insert_id());
 
-    for (i, ing) in new.ingredients.iter().enumerate() {
-        sqlx::query(
-            "INSERT INTO recipe_ingredients (recipe_id, name, product_id, quantity, unit, sort_order) \
-             VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(id)
-        .bind(&ing.name)
-        .bind(ing.product_id)
-        .bind(ing.quantity)
-        .bind(&ing.unit)
-        .bind(i32::try_from(i)?)
-        .execute(&mut *tx)
-        .await?;
-    }
+    insert_ingredients(&mut tx, id, &new.ingredients).await?;
     tx.commit().await?;
 
     // Re-read: `product_name` is joined on read.
@@ -196,20 +205,7 @@ pub async fn update_recipe(
         .bind(id)
         .execute(&mut *tx)
         .await?;
-    for (i, ing) in new.ingredients.iter().enumerate() {
-        sqlx::query(
-            "INSERT INTO recipe_ingredients (recipe_id, name, product_id, quantity, unit, sort_order) \
-             VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(id)
-        .bind(&ing.name)
-        .bind(ing.product_id)
-        .bind(ing.quantity)
-        .bind(&ing.unit)
-        .bind(i32::try_from(i)?)
-        .execute(&mut *tx)
-        .await?;
-    }
+    insert_ingredients(&mut tx, id, &new.ingredients).await?;
     tx.commit().await?;
 
     get_recipe(pool, user_id, id).await
