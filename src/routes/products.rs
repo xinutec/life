@@ -468,13 +468,17 @@ pub async fn remember_seen(
     for (from, to) in seen.iter().zip(&listings) {
         if from.image_url.is_some() && to.image_url.is_none() {
             tracing::warn!(
-                %source, external_id = %to.external_id, url = ?from.image_url,
+                ?source, external_id = %to.external_id, url = ?from.image_url,
                 "dropping a reported image URL: host is not allowlisted for this source"
             );
         }
     }
     shop_cache::remember(&app.pool, &listings).await?;
-    tracing::info!(%source, count = listings.len(), "remembered what the client saw");
+    tracing::info!(
+        ?source,
+        count = listings.len(),
+        "remembered what the client saw"
+    );
     Ok(Json(Remembered {
         remembered: listings.len(),
     }))

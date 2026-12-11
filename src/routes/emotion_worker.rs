@@ -129,7 +129,7 @@ pub async fn result(
     if let Some(err) = body.error.as_deref() {
         // Recorded as "none" rather than dropped: a dropped job is re-queued on
         // the picker's next poll, every couple of seconds.
-        tracing::warn!("emotion worker failed job {id}: {err}");
+        tracing::warn!("emotion worker failed job {id}: {err:?}");
         suggest_store::complete(&app.pool, id, &job, &[]).await?;
         return Ok(StatusCode::NO_CONTENT);
     }

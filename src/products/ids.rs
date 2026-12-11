@@ -24,6 +24,7 @@ impl Barcode {
 impl FromStr for Barcode {
     type Err = String;
 
+    // dev-lint: sanitises log
     /// All zeros is a shop's "none" (Asda sends `0`).
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let s = s.trim();
@@ -70,6 +71,7 @@ impl ExternalId {
 impl FromStr for ExternalId {
     type Err = String;
 
+    // dev-lint: sanitises log
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let s = s.trim();
         if s.is_empty()
