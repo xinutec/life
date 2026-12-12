@@ -24,7 +24,7 @@ const RECHECK: Duration = Duration::from_secs(5);
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct JobOut {
-    id: u64,
+    id: crate::wellbeing::suggest_store::EmotionJobId,
     prompt: serde_json::Value,
     /// Load the model and warm its cache, posting no result; `id` is 0.
     #[serde(default)]
@@ -92,7 +92,8 @@ pub async fn next(State(app): State<AppState>, headers: HeaderMap) -> Result<Res
         // An empty queue and a note being written: warm the model.
         if let Some(system) = app.take_warm() {
             return Ok(Json(JobOut {
-                id: 0,
+                // No job: the worker reads `warm` first, and 0 names no row.
+                id: crate::wellbeing::suggest_store::EmotionJobId(0),
                 prompt: serde_json::json!({ "system": system, "user": "" }),
                 warm: true,
             })
@@ -114,7 +115,7 @@ pub async fn next(State(app): State<AppState>, headers: HeaderMap) -> Result<Res
 pub async fn result(
     State(app): State<AppState>,
     headers: HeaderMap,
-    Path(id): Path<u64>,
+    Path(id): Path<crate::wellbeing::suggest_store::EmotionJobId>,
     Json(body): Json<ResultIn>,
 ) -> Result<StatusCode, AppError> {
     authorized(&app, &headers)?;

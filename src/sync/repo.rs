@@ -441,7 +441,7 @@ pub async fn push_todo(
 
 #[derive(sqlx::FromRow)]
 struct TodoLinkDocRow {
-    id: u64,
+    id: crate::sync::types::TodoLinkId,
     ulid: String,
     from_ulid: String,
     kind: LinkKind,
@@ -566,7 +566,7 @@ pub async fn dedupe_todo_links(pool: &MySqlPool) -> Result<u64> {
 
 #[derive(sqlx::FromRow)]
 struct WellbeingDocRow {
-    id: u64,
+    id: crate::sync::types::WellbeingId,
     ulid: String,
     recorded_at: NaiveDateTime,
     score_tenths: u8,

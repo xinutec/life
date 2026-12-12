@@ -64,13 +64,23 @@ pub struct TodoDoc {
     pub rev: u64,
 }
 
+crate::row_id! {
+    /// A wellbeing reading's row id.
+    WellbeingId
+}
+
+crate::row_id! {
+    /// `todo_links.id`.
+    TodoLinkId
+}
+
 /// RFC 3339 `recordedAt`. Readings are tenths (35 is 3.5), exact under averaging,
 /// and named for their scale.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WellbeingDoc {
     pub ulid: String,
     #[serde(default)]
-    pub id: Option<u64>,
+    pub id: Option<WellbeingId>,
     #[serde(rename = "recordedAt")]
     pub recorded_at: DateTime<Utc>,
     #[serde(rename = "scoreTenths")]
@@ -91,7 +101,7 @@ pub struct WellbeingDoc {
 pub struct TodoLinkDoc {
     pub ulid: String,
     #[serde(default)]
-    pub id: Option<u64>,
+    pub id: Option<TodoLinkId>,
     pub from: String,
     pub kind: LinkKind,
     #[serde(rename = "targetKind")]

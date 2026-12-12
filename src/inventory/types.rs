@@ -65,6 +65,11 @@ str_enum! {
     }
 }
 crate::row_id! {
+    /// `item_history.id`.
+    ItemHistoryId
+}
+
+crate::row_id! {
     /// `locations.id`.
     LocationId
 }
@@ -141,8 +146,7 @@ pub struct ItemHistory {
 #[derive(Debug, Clone, PartialEq, Serialize, TS, sqlx::FromRow)]
 #[ts(export)]
 pub struct ItemHistoryEntry {
-    #[ts(type = "number")]
-    pub id: u64,
+    pub id: ItemHistoryId,
     pub event: ItemEvent,
     /// For [`ItemEvent::Used`] the amount that went; otherwise what the row held.
     pub quantity: Option<f64>,

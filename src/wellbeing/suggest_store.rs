@@ -27,10 +27,15 @@ pub struct Queued {
     pub being_worked: bool,
 }
 
+crate::row_id! {
+    /// `emotion_jobs.id`.
+    EmotionJobId
+}
+
 /// An id and a self-contained prompt; no user and no note: the worker has no
 /// business knowing whose feelings these are.
 pub struct Job {
-    pub id: u64,
+    pub id: EmotionJobId,
     pub prompt: serde_json::Value,
 }
 
@@ -131,7 +136,7 @@ pub async fn enqueue(
 
 /// The oldest unclaimed (or stale) job: whoever has waited longest.
 pub async fn claim_next(pool: &MySqlPool) -> sqlx::Result<Option<Job>> {
-    let row: Option<(u64, serde_json::Value)> = sqlx::query_as(
+    let row: Option<(EmotionJobId, serde_json::Value)> = sqlx::query_as(
         "SELECT id, prompt FROM emotion_jobs \
          WHERE taken_at IS NULL OR taken_at < NOW() - INTERVAL ? SECOND \
          ORDER BY created_at LIMIT 1",
@@ -166,7 +171,10 @@ pub struct Completion {
     pub candidates: Vec<String>,
 }
 
-pub async fn job_for_completion(pool: &MySqlPool, id: u64) -> sqlx::Result<Option<Completion>> {
+pub async fn job_for_completion(
+    pool: &MySqlPool,
+    id: EmotionJobId,
+) -> sqlx::Result<Option<Completion>> {
     let row: Option<(String, String, String, serde_json::Value)> = sqlx::query_as(
         "SELECT user_id, ulid, note_hash, candidates FROM emotion_jobs WHERE id = ?",
     )
@@ -189,7 +197,7 @@ pub async fn job_for_completion(pool: &MySqlPool, id: u64) -> sqlx::Result<Optio
 /// which to show depends on the selection at the time.
 pub async fn complete(
     pool: &MySqlPool,
-    id: u64,
+    id: EmotionJobId,
     job: &Completion,
     tokens: &[String],
 ) -> sqlx::Result<()> {
