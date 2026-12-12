@@ -14,33 +14,33 @@ let Class = A.Class
 
 in  { ceilings =
         -- acts: each row names what it becomes (automation-model items 13-15)
-      { acts = 0
-      , bootstrap = 0
-      , by_design = 0
-      , observes = 0
-      , observer_checks = 0
-      }
+        { acts = 0
+        , bootstrap = 0
+        , by_design = 0
+        , observes = 0
+        , observer_checks = 0
+        }
     , subjects =
       [ subject "docs/design/emotion-space/emocoords.py" Class.OutOfScope ""
-          , subject "docs/design/emotion-space/emosvg.py" Class.OutOfScope ""
-          , subject "frontend/gen-icons.sh" Class.OutOfScope ""
-          , subject "llm-host/src/life_llm_host/__init__.py" Class.OutOfScope ""
-          , subject "llm-host/src/life_llm_host/host.py" Class.OutOfScope ""
-          , subject "llm-host/src/life_llm_host/model.py" Class.OutOfScope ""
-          , subject "scripts/dev-db.sh" Class.OutOfScope ""
-          , subject "scripts/gen-types.sh" Class.OutOfScope ""
-          , subject
-              "scripts/rechecksum-migrations.sh"
-              Class.OutOfScope
-              "prints SQL for a person to run; runs nothing"
-          , subject
-              "scripts/seed-demo.sh"
-              Class.OutOfScope
-              "seeds a local development server"
-          , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
-          , subject
-              "tools/emotion_worker.py"
-              Class.OutOfScope
-              "life's own worker: posting its results to life's API is the app's job"
+      , subject "docs/design/emotion-space/emosvg.py" Class.OutOfScope ""
+      , subject "frontend/gen-icons.sh" Class.OutOfScope ""
+      , subject "llm-host/src/life_llm_host/__init__.py" Class.OutOfScope ""
+      , subject "llm-host/src/life_llm_host/host.py" Class.OutOfScope ""
+      , subject "llm-host/src/life_llm_host/model.py" Class.OutOfScope ""
+      , subject "scripts/dev-db.sh" Class.OutOfScope ""
+      , subject "scripts/gen-types.sh" Class.OutOfScope ""
+      , subject
+          "scripts/rechecksum-migrations.sh"
+          Class.OutOfScope
+          "prints SQL for a person to run; runs nothing"
+      , subject
+          "scripts/seed-demo.sh"
+          Class.OutOfScope
+          "seeds a local development server"
+      , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
+      , subject
+          "tools/emotion_worker.py"
+          Class.OutOfScope
+          "life's own worker: posting its results to life's API is the app's job"
       ]
     }
