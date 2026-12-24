@@ -119,7 +119,7 @@ async fn shopping_sync_pull_push_conflict_tombstone() {
     assert!(m2.rev > m.rev); // a new revision was assigned
 
     // The buy's soft-delete surfaces as a tombstone in pull, and hides from list.
-    assert!(shop::delete(&pool, user, milk_id).await.unwrap());
+    assert!(shop::buy(&pool, user, milk_id).await.unwrap().is_some());
     let final_pull = sync::pull_shopping(&pool, user, 0, 100).await.unwrap();
     let tomb = final_pull
         .documents

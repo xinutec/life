@@ -3,6 +3,10 @@
 //! and the counter deadlock between two pushes.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
+#[path = "common/removal.rs"]
+mod removal;
 
 use chrono::{TimeZone, Utc};
 use life::db;
@@ -10,6 +14,8 @@ use life::shopping::types::ShoppingId;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, WellbeingDoc};
 use life::user_id::UserId;
+use listing::upsert_external;
+use removal::remove;
 
 fn doc(ulid: String) -> WellbeingDoc {
     WellbeingDoc {
@@ -70,7 +76,7 @@ async fn concurrent_pushes_of_new_rows_never_deadlock() {
 #[tokio::test]
 async fn concurrent_fact_replaces_never_deadlock() {
     use life::products::ids::{Barcode, ExternalId};
-    use life::products::nutrition::{Claim, DietaryFlag};
+    use life::products::nutrition::{Claim, DietaryFlag, ProductFacts};
     use life::products::repo;
     use life::products::source::Source;
 
@@ -85,7 +91,7 @@ async fn concurrent_fact_replaces_never_deadlock() {
             .execute(&pool)
             .await
             .unwrap();
-        let p = repo::upsert_external(
+        let p = upsert_external(
             &pool,
             Source::Off,
             &ExternalId::from(&barcode),
@@ -108,11 +114,16 @@ async fn concurrent_fact_replaces_never_deadlock() {
                     } else {
                         Claim::Maybe
                     };
-                    let flags = [DietaryFlag {
-                        flag: "vegan".parse().unwrap(),
-                        value,
-                    }];
-                    repo::replace_dietary(&pool, id, &flags, Source::Asda).await?;
+                    let facts = ProductFacts {
+                        nutrition: None,
+                        ingredients: None,
+                        allergens: Vec::new(),
+                        dietary: vec![DietaryFlag {
+                            flag: "vegan".parse().unwrap(),
+                            value,
+                        }],
+                    };
+                    repo::store_facts(&pool, id, &facts, Source::Asda).await?;
                 }
                 anyhow::Ok(())
             })
@@ -123,8 +134,8 @@ async fn concurrent_fact_replaces_never_deadlock() {
     }
 }
 
-/// Pushing edits to a row while REST deletes and restores it. Both take the
-/// counter first; a push taking the row first deadlocks with them.
+/// Pushing edits to a row while another device deletes it and REST restores it. All
+/// take the counter first; a push taking the row first deadlocks with them.
 #[tokio::test]
 async fn pushes_and_trash_restores_on_one_row_never_deadlock() {
     use life::inventory::types::ItemCategory;
@@ -196,7 +207,7 @@ async fn pushes_and_trash_restores_on_one_row_never_deadlock() {
         let pool = pool.clone();
         tokio::spawn(async move {
             for _ in 0..60 {
-                shopping_repo::delete(&pool, user, id).await?;
+                remove(&pool, user, ULID).await?;
                 shopping_repo::restore(&pool, user, ULID).await?;
             }
             anyhow::Ok(())

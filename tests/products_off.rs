@@ -20,7 +20,7 @@ async fn image_proxy_refuses_non_off_and_non_https_urls() {
         "file:///etc/passwd",                          // non-http scheme
         "not a url",
     ] {
-        let got = off::fetch_image(url)
+        let got = off::fetch_image_from(url, Source::Off.image_hosts())
             .await
             .expect("the guard returns Ok(None), never an error");
         assert!(

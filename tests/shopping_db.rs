@@ -2,12 +2,15 @@
 //! the app writes them; `sync_db.rs` covers the protocol itself.
 
 mod common;
+#[path = "common/removal.rs"]
+mod removal;
 
 use life::db;
 use life::shopping::repo;
 use life::sync::repo as sync_repo;
 use life::sync::types::{PushEntry, ShoppingDoc};
 use life::user_id::UserId;
+use removal::remove;
 
 fn row(ulid: &str, name: &str, done: bool) -> PushEntry<ShoppingDoc> {
     PushEntry {
@@ -57,16 +60,12 @@ async fn the_list_puts_what_is_still_to_buy_first_and_hides_what_went() {
     let list = repo::list(&pool, user).await.unwrap();
     assert_eq!(names(&list), ["Bread", "Yoghurt", "Apples"]);
 
-    // A removed row (the buy's first step) leaves the list and the reads.
-    let bread = list[0].id;
-    assert!(repo::delete(&pool, user, bread).await.unwrap());
-    assert!(repo::get(&pool, user, bread).await.unwrap().is_none());
+    // A removed row leaves the list.
+    const BREAD: &str = "01SHOPLISTCCCCCCCCCCCCCCCC";
+    assert!(remove(&pool, user, BREAD).await.unwrap());
     assert_eq!(
         names(&repo::list(&pool, user).await.unwrap()),
         ["Yoghurt", "Apples"]
     );
-    assert!(
-        !repo::delete(&pool, user, bread).await.unwrap(),
-        "only once"
-    );
+    assert!(!remove(&pool, user, BREAD).await.unwrap(), "only once");
 }

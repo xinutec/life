@@ -2,11 +2,14 @@
 //! preference across sources against a real MariaDB.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
 use life::products::ids::{Barcode, ExternalId};
 use life::products::repo;
 use life::products::source::Source;
+use listing::upsert_external;
 
 #[test]
 fn deep_links_derive_from_listing_identity() {
@@ -59,7 +62,7 @@ async fn canonical_name_is_sticky_a_new_source_does_not_silently_switch_it() {
 
     // Open Food Facts sees the barcode first: its crowd name seeds the empty
     // canonical name (fill-if-empty).
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -80,7 +83,7 @@ async fn canonical_name_is_sticky_a_new_source_does_not_silently_switch_it() {
     // A retailer listing arrives with a cleaner title. It does NOT take over the
     // canonical name behind your back: it is captured on its own listing as a
     // candidate to approve, and the canonical name stays as it was.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Asda,
         &"dettest-asda-1".parse::<ExternalId>().unwrap(),
@@ -126,7 +129,7 @@ async fn canonical_name_is_sticky_a_new_source_does_not_silently_switch_it() {
         .execute(&pool)
         .await
         .unwrap();
-    let seeded = repo::upsert_external(
+    let seeded = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -162,7 +165,7 @@ async fn unranked_sources_keep_their_own_name() {
     // the refresh leaves rows alone when no ranked candidate exists. `user` is
     // that source: our own hand-entry never competes for the canonical name,
     // it simply holds it (see Source::name_rank).
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::User,
         &ext,

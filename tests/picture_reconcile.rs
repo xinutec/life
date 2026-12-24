@@ -6,6 +6,8 @@
 //! here the fetched bytes are given.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use std::collections::HashMap;
 
@@ -15,6 +17,7 @@ use life::products::packsize;
 use life::products::repo::{self, Listing};
 use life::products::source::Source;
 use life::products::types::{Product, ReconcileField};
+use listing::upsert_external;
 
 fn product(image_source: Option<Source>, has_image: bool) -> Product {
     Product {
@@ -144,7 +147,7 @@ async fn a_picture_is_kept_or_adopted_but_never_over_an_upload() {
     }
 
     // OFF seeds the product and lists a picture; Asda lists a different one.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Off,
         &off_ext,
@@ -157,7 +160,7 @@ async fn a_picture_is_kept_or_adopted_but_never_over_an_upload() {
     )
     .await
     .unwrap();
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -194,7 +197,7 @@ async fn a_picture_is_kept_or_adopted_but_never_over_an_upload() {
     );
 
     // Asda changes its picture URL → the set changes → it resurfaces.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -254,7 +257,7 @@ async fn a_picture_cannot_be_stored_without_its_source() {
         .execute(&pool)
         .await
         .unwrap();
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),

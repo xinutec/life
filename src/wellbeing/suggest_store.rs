@@ -220,7 +220,7 @@ pub async fn complete(
          ON DUPLICATE KEY UPDATE note_hash = VALUES(note_hash), tokens = VALUES(tokens), \
                                  computed_at = VALUES(computed_at)",
     )
-    .bind(&job.user_id)
+    .bind(UserId::new(&job.user_id))
     .bind(&job.ulid)
     .bind(&job.note_hash)
     .bind(serde_json::json!(tokens))

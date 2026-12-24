@@ -4,6 +4,8 @@
 
 mod catalogue;
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
 use life::inventory::repo as inv;
@@ -12,6 +14,7 @@ use life::products::ids::{Barcode, ExternalId};
 use life::products::repo as prod;
 use life::products::source::Source;
 use life::user_id::UserId;
+use listing::upsert_external;
 
 fn new_item(name: &str, barcode: Option<&str>) -> NewItem {
     NewItem {
@@ -113,7 +116,7 @@ async fn item_links_to_barcodeless_shop_product_by_id() {
         .unwrap();
 
     // A shop product has no EAN barcode — only the shop's own external id.
-    let product = prod::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Waitrose,
         &external_id,

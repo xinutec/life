@@ -3,14 +3,20 @@
 //! whole-product REPLACE semantics of a re-lookup.
 
 mod common;
+#[path = "common/facts.rs"]
+mod facts;
+#[path = "common/listing.rs"]
+mod listing;
 
 use std::collections::BTreeMap;
 
+use facts::facts_for;
 use life::db;
 use life::products::ids::{Barcode, ExternalId};
 use life::products::nutrition::{Allergen, Claim, DietaryFlag, Nutrition, Presence, ProductFacts};
 use life::products::source::Source;
 use life::products::{brandbank, repo};
+use listing::upsert_external;
 
 const OALTY_BRANDBANK: &str = include_str!("fixtures/asda_brandbank_oalty.json");
 
@@ -31,6 +37,23 @@ fn nutrition() -> Nutrition {
     }
 }
 
+/// What a source that says nothing else declares.
+fn only_allergens(allergens: Vec<Allergen>) -> ProductFacts {
+    ProductFacts {
+        nutrition: None,
+        ingredients: None,
+        allergens,
+        dietary: Vec::new(),
+    }
+}
+
+fn only_dietary(dietary: Vec<DietaryFlag>) -> ProductFacts {
+    ProductFacts {
+        dietary,
+        ..only_allergens(Vec::new())
+    }
+}
+
 #[tokio::test]
 async fn store_and_read_facts_then_replace_on_relookup() {
     let url = common::test_db_url();
@@ -44,7 +67,7 @@ async fn store_and_read_facts_then_replace_on_relookup() {
         .await
         .unwrap();
 
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -58,7 +81,7 @@ async fn store_and_read_facts_then_replace_on_relookup() {
     .unwrap();
 
     // A product with no facts yet reads back empty.
-    let empty = repo::facts_for(&pool, product.id).await.unwrap();
+    let empty = facts_for(&pool, product.id).await.unwrap();
     assert!(empty.nutrition.is_none());
     assert!(empty.ingredients.is_none());
     assert!(empty.allergens.is_empty());
@@ -92,7 +115,7 @@ async fn store_and_read_facts_then_replace_on_relookup() {
         .await
         .unwrap();
 
-    let read = repo::facts_for(&pool, product.id).await.unwrap();
+    let read = facts_for(&pool, product.id).await.unwrap();
     // Nutrition round-trips, extra JSON included.
     let n = read.nutrition.expect("nutrition");
     assert_eq!(n.basis.as_str(), "100g");
@@ -141,7 +164,7 @@ async fn store_and_read_facts_then_replace_on_relookup() {
         .await
         .unwrap();
 
-    let read = repo::facts_for(&pool, product.id).await.unwrap();
+    let read = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(read.nutrition.unwrap().salt_g, Some(0.2), "panel updated");
     assert_eq!(read.ingredients.as_deref(), Some("Wholegrain oats (100%)"));
     assert!(read.allergens.is_empty(), "allergens replaced, not merged");
@@ -188,7 +211,7 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -202,10 +225,10 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
     .unwrap();
 
     // Open Food Facts' ingredient analysis: a guess on vegan, firm on palm oil.
-    repo::replace_dietary(
+    repo::store_facts(
         &pool,
         product.id,
-        &[
+        &only_dietary(vec![
             DietaryFlag {
                 flag: "vegan".parse().unwrap(),
                 value: Claim::Maybe,
@@ -218,17 +241,17 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
                 flag: "vegetarian".parse().unwrap(),
                 value: Claim::No,
             },
-        ],
+        ]),
         Source::Off,
     )
     .await
     .unwrap();
 
     // Asda's lifestyle tags for the same product: firm claims, 'yes'-only.
-    repo::replace_dietary(
+    repo::store_facts(
         &pool,
         product.id,
-        &[
+        &only_dietary(vec![
             DietaryFlag {
                 flag: "vegan".parse().unwrap(),
                 value: Claim::Yes,
@@ -237,7 +260,7 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
                 flag: "vegetarian".parse().unwrap(),
                 value: Claim::Yes,
             },
-        ],
+        ]),
         Source::Asda,
     )
     .await
@@ -250,7 +273,7 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
             .find(|d| d.flag.as_str() == flag)
             .map(|d| d.value)
     };
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(
         read("vegan", &facts),
         Some(Claim::Yes),
@@ -269,18 +292,18 @@ async fn two_sources_dietary_claims_coexist_and_merge() {
 
     // Re-looking-up the barcode on OFF restates OFF's flags, and must NOT wipe
     // Asda's.
-    repo::replace_dietary(
+    repo::store_facts(
         &pool,
         product.id,
-        &[DietaryFlag {
+        &only_dietary(vec![DietaryFlag {
             flag: "vegan".parse().unwrap(),
             value: Claim::Maybe,
-        }],
+        }]),
         Source::Off,
     )
     .await
     .unwrap();
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(
         read("vegan", &facts),
         Some(Claim::Yes),
@@ -305,7 +328,7 @@ async fn two_sources_nutrition_allergens_ingredients_coexist_and_merge() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -366,7 +389,7 @@ async fn two_sources_nutrition_allergens_ingredients_coexist_and_merge() {
     .await
     .unwrap();
 
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     // Nutrition + ingredients: the retailer's panel wins whole (not blended).
     assert_eq!(
         facts.nutrition.unwrap().salt_g,
@@ -405,7 +428,7 @@ async fn two_sources_nutrition_allergens_ingredients_coexist_and_merge() {
     )
     .await
     .unwrap();
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(
         facts.nutrition.unwrap().salt_g,
         Some(0.9),
@@ -430,7 +453,7 @@ async fn real_brandbank_facts_parse_store_and_read_back() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Asda,
         &"6163443".parse::<ExternalId>().unwrap(),
@@ -449,7 +472,7 @@ async fn real_brandbank_facts_parse_store_and_read_back() {
         .await
         .unwrap();
 
-    let read = repo::facts_for(&pool, product.id).await.unwrap();
+    let read = facts_for(&pool, product.id).await.unwrap();
     let n = read.nutrition.expect("panel");
     assert_eq!(n.basis.as_str(), "100ml");
     assert_eq!(n.energy_kj, Some(257.0));
@@ -488,7 +511,7 @@ async fn a_failed_allergen_replace_keeps_the_previous_set() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -505,10 +528,10 @@ async fn a_failed_allergen_replace_keeps_the_previous_set() {
         allergen: a.parse().unwrap(),
         presence: Presence::Contains,
     };
-    repo::replace_allergens(
+    repo::store_facts(
         &pool,
         product.id,
-        &[declared("nuts"), declared("milk")],
+        &only_allergens(vec![declared("nuts"), declared("milk")]),
         Source::Asda,
     )
     .await
@@ -516,16 +539,16 @@ async fn a_failed_allergen_replace_keeps_the_previous_set() {
 
     // A second allergen too long for the column: the first INSERT of this batch
     // succeeds, the second fails, and the DELETE must roll back with it.
-    let err = repo::replace_allergens(
+    let err = repo::store_facts(
         &pool,
         product.id,
-        &[declared("soya"), declared(&"x".repeat(64))],
+        &only_allergens(vec![declared("soya"), declared(&"x".repeat(64))]),
         Source::Asda,
     )
     .await;
     assert!(err.is_err(), "an over-long allergen must be rejected");
 
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     let mut kept: Vec<&str> = facts
         .allergens
         .iter()
@@ -551,7 +574,7 @@ async fn allergens_stored_under_a_retailers_names_read_as_off_ids() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -592,14 +615,14 @@ async fn allergens_stored_under_a_retailers_names_read_as_off_ids() {
         allergen: a.parse().unwrap(),
         presence: Presence::Contains,
     };
-    repo::replace_allergens(
+    repo::store_facts(
         &pool,
         product.id,
-        &[named("Wheat"), named("Barley")],
+        &only_allergens(vec![named("Wheat"), named("Barley")]),
         Source::Asda,
     )
     .await
     .unwrap();
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(facts.allergens, [named("gluten")]);
 }

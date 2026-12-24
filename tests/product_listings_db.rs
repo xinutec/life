@@ -2,11 +2,14 @@
 //! sources onto ONE canonical product by barcode.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
 use life::products::ids::{Barcode, ExternalId};
 use life::products::repo;
 use life::products::source::Source;
+use listing::upsert_external;
 
 #[tokio::test]
 async fn two_sources_one_barcode_become_one_product_two_listings() {
@@ -35,7 +38,7 @@ async fn two_sources_one_barcode_become_one_product_two_listings() {
 
     // Asda imports the product, carrying its EAN (Asda's IMAGE_ID) and its whole
     // record (brand, pack, image URL, raw payload) on its own listing line.
-    let a = repo::upsert_external(
+    let a = upsert_external(
         &pool,
         Source::Asda,
         &asda_cin,
@@ -69,7 +72,7 @@ async fn two_sources_one_barcode_become_one_product_two_listings() {
 
     // Waitrose imports the SAME physical product (same EAN) under its own id,
     // with a DIFFERENT name.
-    let w = repo::upsert_external(
+    let w = upsert_external(
         &pool,
         Source::Waitrose,
         &wr_ln,
@@ -123,7 +126,7 @@ async fn two_sources_one_barcode_become_one_product_two_listings() {
     );
 
     // Re-importing a source updates its listing in place, not the product count.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_cin,
@@ -166,10 +169,10 @@ async fn barcodeless_sources_stay_separate_products() {
         raw_name: Some(n),
         ..Default::default()
     };
-    let p1 = repo::upsert_external(&pool, Source::Waitrose, &e1, None, &name_only("Thing A"))
+    let p1 = upsert_external(&pool, Source::Waitrose, &e1, None, &name_only("Thing A"))
         .await
         .unwrap();
-    let p2 = repo::upsert_external(&pool, Source::Waitrose, &e2, None, &name_only("Thing B"))
+    let p2 = upsert_external(&pool, Source::Waitrose, &e2, None, &name_only("Thing B"))
         .await
         .unwrap();
 
@@ -179,7 +182,7 @@ async fn barcodeless_sources_stay_separate_products() {
 
     // Re-import of a barcodeless product refreshes its single-source name: it's
     // the sole authority, so nothing can diverge from it.
-    let p1b = repo::upsert_external(&pool, Source::Waitrose, &e1, None, &name_only("Thing A v2"))
+    let p1b = upsert_external(&pool, Source::Waitrose, &e1, None, &name_only("Thing A v2"))
         .await
         .unwrap();
     assert_eq!(p1b.id, p1.id);
@@ -203,7 +206,7 @@ async fn a_pack_size_survives_a_re_pull_of_the_listing() {
         .await
         .unwrap();
 
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Asda,
         &"packsize-cin-1".parse::<ExternalId>().unwrap(),
@@ -230,7 +233,7 @@ async fn a_pack_size_survives_a_re_pull_of_the_listing() {
 
     // A later re-pull of the same listing must not wipe it: the label lives on
     // the canonical row, and re-importing only rewrites the source's own line.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &"packsize-cin-1".parse::<ExternalId>().unwrap(),

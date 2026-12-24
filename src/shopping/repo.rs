@@ -23,36 +23,6 @@ pub async fn list(pool: &MySqlPool, user_id: UserId<'_>) -> Result<Vec<ShoppingI
     Ok(rows)
 }
 
-pub async fn get(
-    pool: &MySqlPool,
-    user_id: UserId<'_>,
-    id: ShoppingId,
-) -> Result<Option<ShoppingItem>> {
-    let row: Option<ShoppingItem> = sqlx::query_as(
-        "SELECT id, name, quantity, unit, barcode, category, product_id, done \
-         FROM shopping_items \
-         WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
-    )
-    .bind(id)
-    .bind(user_id)
-    .fetch_optional(pool)
-    .await?;
-    Ok(row)
-}
-
-pub async fn delete(pool: &MySqlPool, user_id: UserId<'_>, id: ShoppingId) -> Result<bool> {
-    stamp(pool, |rev| {
-        sqlx::query(
-            "UPDATE shopping_items SET deleted_at = NOW(), rev = ?, updated_at = NOW() \
-             WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
-        )
-        .bind(rev)
-        .bind(id)
-        .bind(user_id)
-    })
-    .await
-}
-
 /// The one undelete path; a fresh `rev` carries it to every device.
 pub async fn restore(pool: &MySqlPool, user_id: UserId<'_>, ulid: &str) -> Result<bool> {
     stamp(pool, |rev| {

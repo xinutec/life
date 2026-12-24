@@ -4,15 +4,21 @@
 //! and settles the divergence).
 
 mod common;
+#[path = "common/facts.rs"]
+mod facts;
+#[path = "common/listing.rs"]
+mod listing;
 
 use std::collections::{BTreeMap, HashMap};
 
+use facts::facts_for;
 use life::db;
 use life::products::ids::{Barcode, ExternalId};
 use life::products::nutrition::{Allergen, Nutrition, Presence, ProductFacts};
 use life::products::repo::{self, FactSourceMap};
 use life::products::source::Source;
 use life::products::types::{Choice, FieldChoice, ReconcileField, SourceFacts};
+use listing::upsert_external;
 
 /// A minimal panel carrying just an energy figure — enough to differ.
 fn panel(kcal: f64) -> Nutrition {
@@ -143,7 +149,7 @@ async fn reconcile_records_a_fact_source_and_settles() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -157,18 +163,18 @@ async fn reconcile_records_a_fact_source_and_settles() {
     .unwrap();
 
     // Two sources disagree on both nutrition and ingredients.
-    repo::upsert_nutrition(&pool, product.id, &panel(61.0), Source::Asda)
-        .await
-        .unwrap();
-    repo::upsert_nutrition(&pool, product.id, &panel(59.0), Source::Off)
-        .await
-        .unwrap();
-    repo::set_ingredients(&pool, product.id, "Water, Oats 10%", Source::Asda)
-        .await
-        .unwrap();
-    repo::set_ingredients(&pool, product.id, "Oat base (water, oats)", Source::Off)
-        .await
-        .unwrap();
+    for said in [
+        source_facts(Source::Asda, Some(panel(61.0)), Some("Water, Oats 10%")),
+        source_facts(
+            Source::Off,
+            Some(panel(59.0)),
+            Some("Oat base (water, oats)"),
+        ),
+    ] {
+        repo::store_facts(&pool, product.id, &said.facts, said.source)
+            .await
+            .unwrap();
+    }
 
     // Both surface as divergences; the default merge is the retailer's (asda).
     let by_source = repo::facts_by_source(&pool, product.id).await.unwrap();
@@ -177,7 +183,7 @@ async fn reconcile_records_a_fact_source_and_settles() {
     assert!(divs.iter().any(|d| d.field == ReconcileField::Nutrition));
     assert!(divs.iter().any(|d| d.field == ReconcileField::Ingredients));
     assert_eq!(
-        repo::facts_for(&pool, product.id)
+        facts_for(&pool, product.id)
             .await
             .unwrap()
             .nutrition
@@ -216,7 +222,7 @@ async fn reconcile_records_a_fact_source_and_settles() {
         Some(&Source::Asda),
         "keep records the current precedence winner"
     );
-    let facts = repo::facts_for(&pool, product.id).await.unwrap();
+    let facts = facts_for(&pool, product.id).await.unwrap();
     assert_eq!(facts.nutrition.unwrap().energy_kcal, Some(59.0));
     assert_eq!(facts.ingredients.as_deref(), Some("Water, Oats 10%"));
     let by_source = repo::facts_by_source(&pool, product.id).await.unwrap();
@@ -244,7 +250,7 @@ async fn adopting_a_fact_from_a_source_without_it_is_refused() {
         .execute(&pool)
         .await
         .unwrap();
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Off,
         &ExternalId::from(&barcode),
@@ -257,7 +263,8 @@ async fn adopting_a_fact_from_a_source_without_it_is_refused() {
     .await
     .unwrap();
     // Only the retailer has a panel; OFF lists the product without one.
-    repo::upsert_nutrition(&pool, product.id, &panel(61.0), Source::Asda)
+    let asda = source_facts(Source::Asda, Some(panel(61.0)), None);
+    repo::store_facts(&pool, product.id, &asda.facts, asda.source)
         .await
         .unwrap();
 

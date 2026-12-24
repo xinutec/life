@@ -1,13 +1,16 @@
 //! The coverage queries against a real MariaDB — the only check on their SQL.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
-use life::products::ids::{Barcode, ExternalId, ProductId};
+use life::products::ids::{Barcode, ExternalId, ListingId, ProductId};
 use life::products::prices::{Currency, PriceInput};
 use life::products::repo;
 use life::products::shop_cache::{self, CachedListing};
 use life::products::source::Source;
+use listing::upsert_external;
 use sqlx::MySqlPool;
 
 fn barcode() -> Barcode {
@@ -40,7 +43,7 @@ async fn fixture() -> (MySqlPool, ProductId, tokio::sync::MutexGuard<'static, ()
         .execute(&pool)
         .await
         .unwrap();
-    let id = repo::upsert_external(
+    let id = upsert_external(
         &pool,
         Source::Asda,
         &ext("cov-asda-1"),
@@ -68,6 +71,16 @@ async fn fixture() -> (MySqlPool, ProductId, tokio::sync::MutexGuard<'static, ()
     .await
     .expect("seed sighting");
     (pool, id, held)
+}
+
+/// The row a price is recorded against.
+async fn listing_id(pool: &MySqlPool, source: Source, external_id: &ExternalId) -> ListingId {
+    sqlx::query_scalar("SELECT id FROM product_listings WHERE source = ? AND external_id = ?")
+        .bind(source)
+        .bind(external_id)
+        .fetch_one(pool)
+        .await
+        .expect("the listing is there")
 }
 
 #[tokio::test]
@@ -122,7 +135,7 @@ async fn a_shops_price_is_its_cheapest_listings_newest_observation() {
     let (pool, id, _turn) = fixture().await;
     // A second Asda listing for the same product (a relisted CIN), so the shop
     // has two prices and must answer with one.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &ext("cov-asda-2"),
@@ -131,14 +144,8 @@ async fn a_shops_price_is_its_cheapest_listings_newest_observation() {
     )
     .await
     .expect("second listing");
-    let first = repo::listing_id(&pool, Source::Asda, &ext("cov-asda-1"))
-        .await
-        .unwrap()
-        .unwrap();
-    let second = repo::listing_id(&pool, Source::Asda, &ext("cov-asda-2"))
-        .await
-        .unwrap()
-        .unwrap();
+    let first = listing_id(&pool, Source::Asda, &ext("cov-asda-1")).await;
+    let second = listing_id(&pool, Source::Asda, &ext("cov-asda-2")).await;
     // The first listing was dearer and has since dropped: its NEWEST price counts.
     repo::record_price(&pool, first, &price(300)).await.unwrap();
     repo::record_price(&pool, first, &price(250)).await.unwrap();

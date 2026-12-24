@@ -36,16 +36,6 @@ struct NutritionRow {
 }
 
 /// Keyed by product and source (0033), so panels from two sources coexist.
-pub async fn upsert_nutrition(
-    pool: &MySqlPool,
-    product_id: ProductId,
-    n: &Nutrition,
-    source: Source,
-) -> Result<()> {
-    let mut conn = pool.acquire().await?;
-    upsert_nutrition_in(&mut conn, product_id, n, source).await
-}
-
 async fn upsert_nutrition_in(
     conn: &mut MySqlConnection,
     product_id: ProductId,
@@ -82,16 +72,6 @@ async fn upsert_nutrition_in(
     Ok(())
 }
 
-pub async fn set_ingredients(
-    pool: &MySqlPool,
-    product_id: ProductId,
-    text: &str,
-    source: Source,
-) -> Result<()> {
-    let mut conn = pool.acquire().await?;
-    set_ingredients_in(&mut conn, product_id, text, source).await
-}
-
 async fn set_ingredients_in(
     conn: &mut MySqlConnection,
     product_id: ProductId,
@@ -110,20 +90,8 @@ async fn set_ingredients_in(
     Ok(())
 }
 
-/// Replace this source's allergens, leaving others'. One transaction: half a
-/// replace would read as "free from", a health error.
-pub async fn replace_allergens(
-    pool: &MySqlPool,
-    product_id: ProductId,
-    allergens: &[Allergen],
-    source: Source,
-) -> Result<()> {
-    let mut tx = pool.begin().await?;
-    replace_allergens_in(&mut tx, product_id, allergens, source).await?;
-    tx.commit().await?;
-    Ok(())
-}
-
+/// Replace this source's allergens, leaving others'. In the caller's transaction:
+/// half a replace would read as "free from", a health error.
 async fn replace_allergens_in(
     conn: &mut MySqlConnection,
     product_id: ProductId,
@@ -152,20 +120,8 @@ async fn replace_allergens_in(
     Ok(())
 }
 
-/// Replace this source's dietary flags, leaving others' (0028). Atomic: a missing
-/// "no" reads as an unopposed "yes".
-pub async fn replace_dietary(
-    pool: &MySqlPool,
-    product_id: ProductId,
-    flags: &[DietaryFlag],
-    source: Source,
-) -> Result<()> {
-    let mut tx = pool.begin().await?;
-    replace_dietary_in(&mut tx, product_id, flags, source).await?;
-    tx.commit().await?;
-    Ok(())
-}
-
+/// Replace this source's dietary flags, leaving others' (0028). In the caller's
+/// transaction: a missing "no" reads as an unopposed "yes".
 pub(super) async fn replace_dietary_in(
     conn: &mut MySqlConnection,
     product_id: ProductId,
@@ -214,23 +170,6 @@ pub async fn upsert_document(
     Ok(())
 }
 
-pub async fn get_document(
-    pool: &MySqlPool,
-    product_id: ProductId,
-    source: Source,
-    kind: DocKind,
-) -> Result<Option<String>> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT body FROM product_documents WHERE product_id = ? AND source = ? AND kind = ?",
-    )
-    .bind(product_id)
-    .bind(source)
-    .bind(kind)
-    .fetch_optional(pool)
-    .await?;
-    Ok(row.map(|(b,)| b))
-}
-
 /// Metadata only, no bodies.
 pub async fn documents_for(pool: &MySqlPool, product_id: ProductId) -> Result<Vec<SourceDocument>> {
     let rows: Vec<SourceDocument> = sqlx::query_as(
@@ -276,12 +215,6 @@ pub(super) async fn store_facts_in(
     replace_allergens_in(&mut *conn, product_id, &facts.allergens, source).await?;
     replace_dietary_in(&mut *conn, product_id, &facts.dietary, source).await?;
     Ok(())
-}
-
-pub async fn facts_for(pool: &MySqlPool, product_id: ProductId) -> Result<ProductFacts> {
-    let by_source = facts_by_source(pool, product_id).await?;
-    let prefs = fact_source_prefs(pool, product_id).await?;
-    Ok(merge_facts(&by_source, &prefs))
 }
 
 /// Each source's own facts, in precedence order (retailer before crowd): the raw

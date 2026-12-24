@@ -3,6 +3,8 @@
 //! tombstone (set-only; the trash restore is the one undelete path).
 
 mod common;
+#[path = "common/removal.rs"]
+mod removal;
 
 use life::db;
 use life::inventory::repo as inv_repo;
@@ -16,6 +18,7 @@ use life::todo::repo as todo_repo;
 use life::todo::types::{NewTodo, TodoType};
 use life::trash::{TrashKind, repo as trash_repo};
 use life::user_id::UserId;
+use removal::remove;
 
 async fn connect() -> sqlx::MySqlPool {
     let url = common::test_db_url();
@@ -278,13 +281,11 @@ async fn sync_push_cannot_resurrect_a_tombstone_but_restore_can() {
     )
     .await
     .unwrap();
-    let created = sync_repo::pull_shopping(&pool, user, 0, 100)
-        .await
-        .unwrap()
-        .documents[0]
-        .id
-        .expect("pulled with its id");
-    assert!(shopping_repo::delete(&pool, user, created).await.unwrap());
+    assert!(
+        remove(&pool, user, "01TRASHZOMBIEAAAAAAAAAAAAA")
+            .await
+            .unwrap()
+    );
 
     // Read the tombstoned doc (with its current rev) straight off the sync pull.
     let pulled = sync_repo::pull_shopping(&pool, user, 0, 100).await.unwrap();

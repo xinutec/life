@@ -4,6 +4,8 @@
 //! against a real MariaDB.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use std::collections::HashMap;
 
@@ -13,6 +15,7 @@ use life::products::packsize;
 use life::products::repo::{self, Listing};
 use life::products::source::Source;
 use life::products::types::{Choice, FieldChoice, Product, ReconcileField};
+use listing::upsert_external;
 
 fn product(name: &str, brand: &str, quantity: &str) -> Product {
     Product {
@@ -133,7 +136,7 @@ async fn reconcile_adopts_keeps_and_settles_against_the_db() {
     }
 
     // OFF first: seeds the canonical name/brand/pack.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Off,
         &off_ext,
@@ -149,7 +152,7 @@ async fn reconcile_adopts_keeps_and_settles_against_the_db() {
     .unwrap();
 
     // Asda lists the same barcode, disagreeing on all three fields.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -218,7 +221,7 @@ async fn reconcile_adopts_keeps_and_settles_against_the_db() {
     assert!(divs.is_empty(), "all fields settled, got {divs:?}");
 
     // Asda changes its brand → that divergence returns, the settled ones stay quiet.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -269,7 +272,7 @@ async fn our_own_name_wins_over_every_source_and_survives_a_refresh() {
     }
 
     // Both sources spell it wrong: OFF a crowd title, Asda a genuine typo.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Off,
         &off_ext,
@@ -281,7 +284,7 @@ async fn our_own_name_wins_over_every_source_and_survives_a_refresh() {
     )
     .await
     .unwrap();
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -332,7 +335,7 @@ async fn our_own_name_wins_over_every_source_and_survives_a_refresh() {
     );
 
     // Re-pulling a shop must never clobber our own name.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -373,7 +376,7 @@ async fn our_own_brand_and_pack_win_over_sources_and_survive_a_refresh() {
 
     // Asda seeds the canonical row with its own casing — "250ML": no other source
     // disagrees, so only our layer can fix it.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -435,7 +438,7 @@ async fn our_own_brand_and_pack_win_over_sources_and_survive_a_refresh() {
 
     // A refresh from Asda (barcoded → find_or_create leaves canonical untouched)
     // must not clobber our own brand/pack.
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,
@@ -476,7 +479,7 @@ async fn a_barcodeless_source_refresh_keeps_our_own_brand() {
         .unwrap();
 
     // A barcodeless product whose single owner refreshes name + brand on re-import.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Waitrose,
         &ext,
@@ -506,7 +509,7 @@ async fn a_barcodeless_source_refresh_keeps_our_own_brand() {
 
     // Re-import with a fresh shop name AND brand: the name refreshes (not ours),
     // the brand is protected (ours).
-    let after = repo::upsert_external(
+    let after = upsert_external(
         &pool,
         Source::Waitrose,
         &ext,
@@ -546,7 +549,7 @@ async fn a_barcodeless_source_refresh_keeps_our_own_name() {
 
     // A barcodeless shop product (Waitrose by lineNumber) — the branch that
     // refreshes a single owner's name on re-import.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Waitrose,
         &ext,
@@ -574,7 +577,7 @@ async fn a_barcodeless_source_refresh_keeps_our_own_name() {
 
     // Re-import the same barcodeless source with a fresh shop name: normally it
     // refreshes the single owner's name, but our own name is protected.
-    let after = repo::upsert_external(
+    let after = upsert_external(
         &pool,
         Source::Waitrose,
         &ext,
@@ -627,7 +630,7 @@ async fn a_refused_choice_leaves_the_earlier_ones_unwritten() {
             .await
             .unwrap();
     }
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         Source::Off,
         &off_ext,
@@ -640,7 +643,7 @@ async fn a_refused_choice_leaves_the_earlier_ones_unwritten() {
     )
     .await
     .unwrap();
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &asda_ext,

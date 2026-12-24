@@ -819,13 +819,10 @@ async fn buying_a_row_brings_it_home_once_and_a_bad_price_never_stops_it() {
         .unwrap();
     assert_eq!(bought.len(), 1);
     assert_eq!(bought[0].amount_minor, 330);
-    assert!(
-        life::shopping::repo::get(&pool, SIGNED_IN_USER, yoghurt)
-            .await
-            .unwrap()
-            .is_none(),
-        "it left the list"
-    );
+    let list = life::shopping::repo::list(&pool, SIGNED_IN_USER)
+        .await
+        .unwrap();
+    assert!(list.iter().all(|row| row.id != yoghurt), "it left the list");
 
     // A second buy of the same row finds nothing, rather than a second item.
     let (status, _) = call(

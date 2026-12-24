@@ -182,7 +182,7 @@ pub async fn update_recipe(
 ) -> Result<Option<Recipe>> {
     let mut tx = pool.begin().await?;
     // Locked, so two edits cannot interleave their deletes and inserts.
-    let exists: Option<(u64,)> = sqlx::query_as(
+    let exists: Option<(RecipeId,)> = sqlx::query_as(
         "SELECT id FROM recipes WHERE id = ? AND user_id = ? AND deleted_at IS NULL FOR UPDATE",
     )
     .bind(id)

@@ -3,12 +3,16 @@
 //! "cheapest shop" view.
 
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
-use life::products::ids::{Barcode, ExternalId};
+use life::products::ids::{Barcode, ExternalId, ListingId};
 use life::products::prices::{Currency, PriceInput, UnitMeasure, UnitPrice};
 use life::products::repo;
 use life::products::source::Source;
+use listing::upsert_external;
+use sqlx::MySqlPool;
 
 fn gbp(amount_minor: i64, unit: Option<(i64, &str)>) -> PriceInput {
     PriceInput {
@@ -19,6 +23,16 @@ fn gbp(amount_minor: i64, unit: Option<(i64, &str)>) -> PriceInput {
             measure: UnitMeasure::from_shop(m).expect("known measure"),
         }),
     }
+}
+
+/// The row a price is recorded against.
+async fn listing_id(pool: &MySqlPool, source: Source, external_id: &ExternalId) -> ListingId {
+    sqlx::query_scalar("SELECT id FROM product_listings WHERE source = ? AND external_id = ?")
+        .bind(source)
+        .bind(external_id)
+        .fetch_one(pool)
+        .await
+        .expect("the listing is there")
 }
 
 #[tokio::test]
@@ -45,7 +59,7 @@ async fn latest_price_per_shop_cheapest_first_with_history() {
     }
 
     // Both shops list the same product (reconciled by barcode → one product).
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Asda,
         &asda_id,
@@ -57,7 +71,7 @@ async fn latest_price_per_shop_cheapest_first_with_history() {
     )
     .await
     .unwrap();
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Waitrose,
         &wr_id,
@@ -69,14 +83,8 @@ async fn latest_price_per_shop_cheapest_first_with_history() {
     )
     .await
     .unwrap();
-    let asda_listing = repo::listing_id(&pool, Source::Asda, &asda_id)
-        .await
-        .unwrap()
-        .unwrap();
-    let wr_listing = repo::listing_id(&pool, Source::Waitrose, &wr_id)
-        .await
-        .unwrap()
-        .unwrap();
+    let asda_listing = listing_id(&pool, Source::Asda, &asda_id).await;
+    let wr_listing = listing_id(&pool, Source::Waitrose, &wr_id).await;
 
     // No prices yet.
     assert!(
@@ -155,7 +163,7 @@ async fn a_shop_listing_a_product_twice_collapses_to_its_cheapest() {
             .unwrap();
     }
 
-    let product = repo::upsert_external(
+    let product = upsert_external(
         &pool,
         Source::Asda,
         &cin_a,
@@ -167,7 +175,7 @@ async fn a_shop_listing_a_product_twice_collapses_to_its_cheapest() {
     )
     .await
     .unwrap();
-    repo::upsert_external(
+    upsert_external(
         &pool,
         Source::Asda,
         &cin_b,
@@ -179,14 +187,8 @@ async fn a_shop_listing_a_product_twice_collapses_to_its_cheapest() {
     )
     .await
     .unwrap();
-    let listing_a = repo::listing_id(&pool, Source::Asda, &cin_a)
-        .await
-        .unwrap()
-        .unwrap();
-    let listing_b = repo::listing_id(&pool, Source::Asda, &cin_b)
-        .await
-        .unwrap()
-        .unwrap();
+    let listing_a = listing_id(&pool, Source::Asda, &cin_a).await;
+    let listing_b = listing_id(&pool, Source::Asda, &cin_b).await;
 
     repo::record_price(&pool, listing_a, &gbp(420, None))
         .await

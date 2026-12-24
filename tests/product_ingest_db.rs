@@ -3,7 +3,10 @@
 //! that it is written whole or not at all.
 
 mod common;
+#[path = "common/facts.rs"]
+mod facts;
 
+use facts::facts_for;
 use life::db;
 use life::products::ids::{Barcode, ExternalId};
 use life::products::ingest::{FactsUpdate, SourceAccount};
@@ -82,7 +85,7 @@ async fn an_open_food_facts_account_lands_whole() {
     );
     let listings = repo::listings_for(&pool, p.id).await.unwrap();
     assert_eq!((listings.len(), listings[0].source), (1, Source::Off));
-    let facts = repo::facts_for(&pool, p.id).await.unwrap();
+    let facts = facts_for(&pool, p.id).await.unwrap();
     assert_eq!(facts.ingredients.as_deref(), Some("Oats"));
     assert_eq!(facts.allergens.len(), 1);
 

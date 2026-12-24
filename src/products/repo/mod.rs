@@ -14,8 +14,7 @@ use anyhow::Result;
 use sqlx::MySqlPool;
 
 use super::coverage::{AttachedListing, ListingPrice, RowPrice, Sighting};
-use super::ids::{Barcode, ExternalId, ListingId, ProductId};
-use super::ingest::{FactsUpdate, SourceAccount};
+use super::ids::{Barcode, ExternalId, ProductId};
 use super::packsize;
 use super::prices::Currency;
 use super::source::Source;
@@ -193,21 +192,6 @@ pub async fn upsert_listing(
     Ok(())
 }
 
-/// The listing id a price observation is recorded against.
-pub async fn listing_id(
-    pool: &MySqlPool,
-    source: Source,
-    external_id: &ExternalId,
-) -> Result<Option<ListingId>> {
-    let row: Option<(ListingId,)> =
-        sqlx::query_as("SELECT id FROM product_listings WHERE source = ? AND external_id = ?")
-            .bind(source)
-            .bind(external_id)
-            .fetch_optional(pool)
-            .await?;
-    Ok(row.map(|(id,)| id))
-}
-
 /// Which shops hold a listing for each product: the attached half of
 /// [`super::coverage`].
 pub async fn shops_holding(pool: &MySqlPool, ids: &[ProductId]) -> Result<Vec<AttachedListing>> {
@@ -287,32 +271,6 @@ pub async fn shops_seen_carrying(pool: &MySqlPool, barcodes: &[Barcode]) -> Resu
         .into_iter()
         .map(|(barcode, source)| Sighting { barcode, source })
         .collect())
-}
-
-/// A listing alone, with no price, facts or picture: [`ingest`] with nothing
-/// more to say. A barcode lands it on the shared product.
-pub async fn upsert_external(
-    pool: &MySqlPool,
-    source: Source,
-    external_id: &ExternalId,
-    barcode: Option<&Barcode>,
-    fields: &ListingFields<'_>,
-) -> Result<Product> {
-    let owned = |v: Option<&str>| v.map(str::to_string);
-    let account = SourceAccount {
-        source,
-        external_id: external_id.clone(),
-        barcode: barcode.cloned(),
-        name: owned(fields.raw_name),
-        brand: owned(fields.brand),
-        quantity_label: owned(fields.quantity_label),
-        url: owned(fields.url),
-        image_url: owned(fields.image_url),
-        raw_json: owned(fields.raw_json),
-        price: None,
-        facts: FactsUpdate::None,
-    };
-    ingest(pool, &account, None).await
 }
 
 pub async fn get_image_by_id(pool: &MySqlPool, id: ProductId) -> Result<Option<(Vec<u8>, String)>> {

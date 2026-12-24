@@ -204,7 +204,3 @@ pub async fn fetch_image_from(url: &str, allowed: &[&str]) -> Result<Option<(Vec
     };
     Ok(Some((bytes, sniffed.to_string())))
 }
-
-pub async fn fetch_image(url: &str) -> Result<Option<(Vec<u8>, String)>> {
-    fetch_image_from(url, &["openfoodfacts.org"]).await
-}

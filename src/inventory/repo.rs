@@ -219,11 +219,7 @@ pub(crate) async fn insert_item(
     .bind(new.quantity)
     .bind(&new.unit)
     .bind(new.expiry)
-    .bind(
-        new.expiry_precision
-            .unwrap_or(ExpiryPrecision::Day)
-            .to_string(),
-    )
+    .bind(new.expiry_precision.unwrap_or(ExpiryPrecision::Day))
     .bind(new.location_id)
     .bind(new.barcode.as_deref().map(barcode_hint))
     .execute(&mut *conn)

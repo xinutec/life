@@ -3,12 +3,15 @@
 
 mod catalogue;
 mod common;
+#[path = "common/listing.rs"]
+mod listing;
 
 use life::db;
 use life::products::ids::{Barcode, ExternalId, ProductId};
 use life::products::packsize::{PackSize, PackUnit};
 use life::products::repo;
 use life::products::source::Source;
+use listing::upsert_external;
 
 #[tokio::test]
 async fn product_cache_against_real_db() {
@@ -176,7 +179,7 @@ async fn external_import_against_real_db() {
     );
 
     // Import: a barcodeless shop product keyed by its external id.
-    let p = repo::upsert_external(
+    let p = upsert_external(
         &pool,
         source,
         &ext,
@@ -216,7 +219,7 @@ async fn external_import_against_real_db() {
     // import hands back already carries it read as an amount: a caller links
     // stock from that answer the moment it arrives.
     assert!(p.pack.is_none(), "nothing was imported with a pack size");
-    let measured = repo::upsert_external(
+    let measured = upsert_external(
         &pool,
         source,
         &ext,
@@ -265,7 +268,7 @@ async fn external_import_against_real_db() {
     );
 
     // Re-import is idempotent on the key and refreshes metadata.
-    let p2 = repo::upsert_external(
+    let p2 = upsert_external(
         &pool,
         source,
         &ext,

@@ -300,7 +300,7 @@ impl SyncSpec for Shopping {
 pub async fn backfill_shopping(pool: &MySqlPool) -> Result<u64> {
     let mut total = 0u64;
     loop {
-        let ids: Vec<(u64,)> =
+        let ids: Vec<(ShoppingId,)> =
             sqlx::query_as("SELECT id FROM shopping_items WHERE ulid IS NULL LIMIT 200")
                 .fetch_all(pool)
                 .await?;
