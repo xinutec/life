@@ -27,7 +27,6 @@ how it got there is in `git log`. `#N` is a task in the `task` CLI.
 
 ## Infrastructure
 
-- **App-ingress NetworkPolicy** — held until k3s's kubelet probes are exempted.
 - **Stale Nextcloud cookie in a plain browser** — "State token does not match"
   on sign-in. The Android app recovers by dropping NC's cookies; a browser user
   must clear them by hand.
