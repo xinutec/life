@@ -81,6 +81,21 @@
     white-space: normal;
   }
 
+  // A task's title is a link to the tasks app, and reads as its neighbours do.
+  a.tappable {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .tasks-failed {
+    margin: 0.25rem 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
   mat-list-item {
     height: auto;
     padding-block: 0.5rem;

@@ -1,5 +1,6 @@
 //! life's backend library; `main.rs` is a thin wrapper.
 
+pub mod assigned;
 pub mod calendar;
 pub mod config;
 pub mod conflicts;

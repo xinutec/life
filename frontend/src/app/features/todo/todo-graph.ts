@@ -34,6 +34,13 @@ export interface DueChip {
   cls: 'overdue' | 'due-soon';
 }
 
+/** How near a deadline is, `days` from today. */
+export function deadlineChip(days: number): DueChip {
+  if (days < 0) return { label: `overdue ${-days}d`, cls: 'overdue' };
+  if (days === 0) return { label: 'due today', cls: 'overdue' };
+  return { label: days === 1 ? 'due tomorrow' : `due in ${days}d`, cls: 'due-soon' };
+}
+
 const TARGET_ICON: Record<TargetKind, string> = {
   todo: 'task_alt',
   item: 'inventory_2',
@@ -80,13 +87,8 @@ export class TodoGraph {
 
   /** Null when done, undated, or due more than 3 days out. */
   dueChip(todo: TodoDoc): DueChip | null {
-    const u = this.urgencyOf(todo);
-    if (u === 'none' || !todo.due) return null;
-    const d = this.daysUntil(todo.due);
-    if (u === 'overdue')
-      return { label: d === -1 ? 'overdue 1d' : `overdue ${-d}d`, cls: 'overdue' };
-    if (u === 'today') return { label: 'due today', cls: 'overdue' };
-    return { label: d === 1 ? 'due tomorrow' : `due in ${d}d`, cls: 'due-soon' };
+    if (this.urgencyOf(todo) === 'none' || !todo.due) return null;
+    return deadlineChip(this.daysUntil(todo.due));
   }
 
   urgencyOf(todo: TodoDoc): Urgency {

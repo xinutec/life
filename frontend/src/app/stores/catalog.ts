@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { CachedResource } from '../shared/cached-resource';
 import { LifeApi } from '../life-api';
-import { BinDay, ConflictEntry, Item, Loc, Recipe, TrashEntry } from '../models';
+import { AssignedTask, BinDay, ConflictEntry, Item, Loc, Recipe, TrashEntry } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ItemsStore extends CachedResource<Item[]> {
@@ -17,6 +17,14 @@ export class BinsStore extends CachedResource<BinDay[]> {
   constructor() {
     const api = inject(LifeApi);
     super(() => api.bins());
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class AssignedTasksStore extends CachedResource<AssignedTask[]> {
+  constructor() {
+    const api = inject(LifeApi);
+    super(() => api.assignedTasks());
   }
 }
 

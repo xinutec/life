@@ -1,6 +1,7 @@
 //! HTTP routing table.
 
 pub mod api;
+pub mod assigned;
 pub mod auth;
 pub mod calendar;
 pub mod conflicts;
@@ -89,6 +90,7 @@ pub fn router(state: AppState) -> Router {
     let api = Router::new()
         .route("/me", get(api::me))
         .route("/bins", get(calendar::bins))
+        .route("/assigned-tasks", get(assigned::list))
         .route("/calendar/shop-trip", post(calendar::plan_shop_trip))
         .route("/nextcloud/connect/init", post(auth::connect_init))
         .route("/nextcloud/connect/status", get(auth::connect_status))

@@ -39,6 +39,10 @@ describe('CachedResource — retain-across-tabs cached read model', () => {
     expect(r.value()).toEqual([1, 2, 3]); // retained
     expect(r.error()).toBe(false); // not an error — we still have data
     expect(r.loaded()).toBe(true);
+    expect(r.stale()).toBe(true);
+    source = of([4]);
+    r.refresh();
+    expect(r.stale()).toBe(false);
   });
 
   it('reports refreshing while a fetch is in flight, then clears it', () => {

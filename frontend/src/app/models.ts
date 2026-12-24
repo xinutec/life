@@ -1,4 +1,5 @@
 // Wire types, generated from the Rust ones (scripts/gen-types.sh).
+export type { AssignedTask } from './generated/AssignedTask';
 export type { BinDay } from './generated/BinDay';
 export type { PlannedTrip } from './generated/PlannedTrip';
 export type { ConnectionStatus } from './generated/ConnectionStatus';

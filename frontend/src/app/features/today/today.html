@@ -24,11 +24,29 @@
   </div>
   <app-list-state
     [loading]="!loaded()"
-    [empty]="attention().length === 0"
+    [empty]="attention().length === 0 && tasks().length === 0 && !tasksFailed()"
     emptyText="Nothing pressing right now."
   />
-  @if (attention().length > 0) {
+  @if (loaded() && tasksFailed()) {
+    <p class="tasks-failed" role="status">Couldn’t load your tasks.</p>
+  }
+  @if (loaded() && (tasks().length > 0 || attention().length > 0)) {
     <mat-list>
+      @for (t of tasks(); track t.task.id) {
+        <mat-list-item>
+          <mat-icon matListItemIcon aria-hidden="true">assignment</mat-icon>
+          <a
+            matListItemTitle
+            class="tappable"
+            [href]="t.task.url"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="t.task.subject + ' (in Tasks)'"
+            >{{ t.task.subject }}</a
+          >
+          <span matListItemMeta class="pill {{ t.chip.cls }}">{{ t.chip.label }}</span>
+        </mat-list-item>
+      }
       @for (a of attention(); track a.todo.ulid) {
         <mat-list-item>
           <mat-checkbox

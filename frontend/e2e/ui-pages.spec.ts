@@ -3,6 +3,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 // ~/Code/ui-harness). Ships compiled JS, so it loads straight from node_modules.
 import type {
   AsdaHit,
+  AssignedTask,
   BinDay,
   ConflictEntry,
   ConnectState,
@@ -420,6 +421,16 @@ const BINS = [
   { kind: 'Recycling collection', date: iso(8) },
 ] satisfies BinDay[];
 
+const TASKS = [
+  {
+    id: 9001,
+    subject: 'Return the library books before the branch closes for its winter refurbishment',
+    due: iso(2),
+    url: 'https://tasks.example/t/9001',
+  },
+  { id: 9002, subject: 'Renew the passport', due: null, url: 'https://tasks.example/t/9002' },
+] satisfies AssignedTask[];
+
 const LOCATIONS = [
   { id: 1, kind: 'room', name: 'Kitchen', parent_id: null, sort_order: 0, position: null },
   { id: 2, kind: 'fridge', name: 'Fridge', parent_id: 1, sort_order: 0, position: null },
@@ -688,6 +699,7 @@ async function mockApi(page: Page): Promise<void> {
     r.fulfill({ json: { entries: ITEM_HISTORY, purchases: ITEM_PURCHASES } satisfies ItemHistory }),
   );
   await page.route('**/api/bins', (r) => r.fulfill({ json: BINS }));
+  await page.route('**/api/assigned-tasks', (r) => r.fulfill({ json: TASKS }));
   // Not linked: the state that actually renders a card with a button in it.
   await page.route('**/api/nextcloud/connect/status', (r) =>
     r.fulfill({ json: { status: 'not_linked' } satisfies ConnectState }),
@@ -793,6 +805,35 @@ test('today — busy composition: lays out cleanly @ phone width', async ({ page
   await expectCleanLayout(page, testInfo);
   // Titles wrap rather than truncate, so the check is unqualified.
   await expectNoStarvedText(page, testInfo);
+});
+
+test('today — a task from the tasks app sits above the to-dos and opens there', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/today');
+  const rows = page.locator('.attention mat-list-item');
+  await expect(rows.nth(0)).toContainText('Return the library books');
+  await expect(rows.nth(0)).toContainText('due in 2d');
+  await expect(rows.nth(1)).toContainText('urgent');
+  await expect(rows.nth(2).getByRole('checkbox')).toBeVisible();
+  // Opened, never ticked off from here.
+  await expect(rows.nth(0).getByRole('checkbox')).toHaveCount(0);
+  await expect(rows.nth(0).getByRole('link')).toHaveAttribute(
+    'href',
+    'https://tasks.example/t/9001',
+  );
+});
+
+test('today — when the tasks app is away, it says so and the to-dos still show', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page);
+  await page.route('**/api/assigned-tasks', (r) => r.fulfill({ status: 502, body: '' }));
+  await page.goto('/today');
+  await page.getByText('Couldn’t load your tasks.').waitFor();
+  await page.getByText('Call the plumber', { exact: false }).waitFor();
+  await expectCleanLayout(page, testInfo);
 });
 
 // The shortcuts are what a thumb reaches for first, so they sit where the

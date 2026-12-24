@@ -2,6 +2,8 @@
 
 use anyhow::{Context, Result};
 
+use crate::user_id::UserId;
+
 #[derive(Clone, Debug)]
 pub struct Config {
     /// `mysql://life:pw@host/life`.
@@ -29,6 +31,43 @@ pub struct Config {
     /// e.g. `https://recyclingservices.brent.gov.uk/waste/<property>/calendar.ics`.
     /// Never a constant: the URL identifies one address. Unset: no bins.
     pub bins_ical_url: Option<String>,
+
+    /// Unset: Today shows only life's own to-dos.
+    pub tasks: Option<TasksFeed>,
+}
+
+/// One person's tasks in the tasks app, over its read-only key.
+#[derive(Clone, Debug)]
+pub struct TasksFeed {
+    /// Where the pod reaches it; no trailing slash.
+    pub url: String,
+    /// Where a browser does; no trailing slash.
+    pub public_url: String,
+    pub token: String,
+    /// The Nextcloud account whose tasks the key reads.
+    pub owner: String,
+}
+
+impl TasksFeed {
+    pub fn owner(&self) -> UserId<'_> {
+        UserId::new(&self.owner)
+    }
+
+    /// The key is the switch; with it, the rest must be there.
+    fn from_env() -> Result<Option<Self>> {
+        let Some(token) = std::env::var("TASKS_READER_TOKEN")
+            .ok()
+            .filter(|t| !t.trim().is_empty())
+        else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            url: env("TASKS_URL")?.trim_end_matches('/').to_string(),
+            public_url: env("TASKS_PUBLIC_URL")?.trim_end_matches('/').to_string(),
+            token,
+            owner: env("TASKS_OWNER")?,
+        }))
+    }
 }
 
 fn env(key: &str) -> Result<String> {
@@ -62,6 +101,7 @@ impl Config {
             bins_ical_url: std::env::var("BINS_ICAL_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty()),
+            tasks: TasksFeed::from_env()?,
         })
     }
 }

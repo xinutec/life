@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AsdaHit,
+  AssignedTask,
   BinDay,
   ConflictEntry,
   ConnectStarted,
@@ -149,6 +150,11 @@ export class LifeApi {
   /** Upcoming bin collections, soonest first; empty without a feed. */
   bins(): Observable<BinDay[]> {
     return this.http.get<BinDay[]>('/api/bins');
+  }
+
+  /** The signed-in person's P0 and overdue tasks in the tasks app. */
+  assignedTasks(): Observable<AssignedTask[]> {
+    return this.http.get<AssignedTask[]>('/api/assigned-tasks');
   }
 
   /** Put a shop trip in the Nextcloud calendar, with the Buy list in its

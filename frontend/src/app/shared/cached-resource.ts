@@ -8,6 +8,7 @@ export class CachedResource<T> {
   private readonly _value = signal<T | null>(null);
   private readonly _loaded = signal(false);
   private readonly _error = signal(false);
+  private readonly _stale = signal(false);
   private readonly _refreshing = signal(false);
   private readonly trigger$ = new Subject<void>();
 
@@ -17,6 +18,8 @@ export class CachedResource<T> {
   readonly loaded: Signal<boolean> = this._loaded.asReadonly();
   /** A load failed with nothing cached to show instead. */
   readonly error: Signal<boolean> = this._error.asReadonly();
+  /** The last load failed, whatever is still cached. */
+  readonly stale: Signal<boolean> = this._stale.asReadonly();
   readonly refreshing: Signal<boolean> = this._refreshing.asReadonly();
 
   constructor(loader: () => Observable<T>) {
@@ -38,6 +41,7 @@ export class CachedResource<T> {
         if (r.ok) this._value.set(r.value);
         this._loaded.set(true);
         this._refreshing.set(false);
+        this._stale.set(!r.ok);
         this._error.set(!r.ok && this._value() === null);
       });
   }

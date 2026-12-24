@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Sheets } from '@xinutec/ui-scaffold';
-import { of } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Feedback } from '../../shared/feedback';
 import { WellbeingEntry } from '../wellbeing/wellbeing-entry';
 import { LifeApi } from '../../life-api';
-import { BinDay } from '../../models';
+import { AssignedTask, BinDay } from '../../models';
 import { ShoppingStore } from '../../sync/shopping-store';
 import { TodoDoc, TodoStore } from '../../sync/todo-store';
 import { TodoGraph } from '../todo/todo-graph';
@@ -34,11 +34,13 @@ describe('Today', () => {
     items?: unknown[];
     shopping?: { done: boolean }[];
     bins?: BinDay[];
+    tasks?: () => Observable<AssignedTask[]>;
   }) {
     const todos = opts.todos ?? [];
     const api = {
       items: vi.fn(() => of(opts.items ?? [])),
       bins: vi.fn(() => of(opts.bins ?? [])),
+      assignedTasks: vi.fn(opts.tasks ?? (() => of([]))),
     };
     const shopping = { items$: of(opts.shopping ?? []) };
     const todoStore = { items$: of(todos), setStatus: vi.fn().mockResolvedValue(undefined) };
@@ -64,7 +66,7 @@ describe('Today', () => {
         { provide: Feedback, useValue: { undo: vi.fn() } },
       ],
     });
-    return { c: TestBed.inject(Today), todoStore, sheet };
+    return { c: TestBed.inject(Today), todoStore, sheet, api };
   }
 
   it('surfaces overdue and ready to-dos, hiding blocked/waiting/done/plain-open', () => {
@@ -132,5 +134,59 @@ describe('Today', () => {
     expect(sheet.open).toHaveBeenCalledWith(WellbeingEntry, {
       data: { ulid: '01ABCDEF0000000000000000AB' },
     });
+  });
+
+  const task = (id: number, due: string | null = null): AssignedTask => ({
+    id,
+    subject: `task ${id}`,
+    due,
+    url: `https://tasks.example/t/${id}`,
+  });
+
+  it('shows every assigned task beside the five to-dos, a deadline or "urgent" on each', () => {
+    const { c: t } = setup({
+      todos: ['a', 'b', 'c', 'd', 'e', 'f'].map((u) => todo(u)),
+      state: { a: 'ready', b: 'ready', c: 'ready', d: 'ready', e: 'ready', f: 'ready' },
+      tasks: () => of([task(1, '2026-01-01'), task(2)]),
+    });
+    expect(t.tasks().map((x) => [x.task.id, x.chip.label])).toEqual([
+      [1, 'overdue 2d'], // the stubbed graph says -2 days
+      [2, 'urgent'],
+    ]);
+    expect(t.attention()).toHaveLength(5);
+  });
+
+  it('drops the tasks it had when they can no longer be loaded, and says so', () => {
+    let answer: Observable<AssignedTask[]> = of([task(1)]);
+    const { c: t } = setup({ tasks: () => answer });
+    expect(t.tasks()).toHaveLength(1);
+    expect(t.tasksFailed()).toBe(false);
+
+    answer = throwError(() => new Error('offline'));
+    document.dispatchEvent(new Event('visibilitychange')); // back in the app
+    expect(t.tasks()).toEqual([]);
+    expect(t.tasksFailed()).toBe(true);
+    expect(t.loaded()).toBe(true);
+  });
+
+  it('holds the to-dos a moment for slow tasks, but never says nothing is pressing', () => {
+    vi.useFakeTimers();
+    try {
+      const { c: busy } = setup({
+        todos: [todo('a')],
+        state: { a: 'ready' },
+        tasks: () => NEVER,
+      });
+      expect(busy.loaded()).toBe(false);
+      vi.advanceTimersByTime(1000);
+      expect(busy.loaded()).toBe(true);
+
+      TestBed.resetTestingModule();
+      const { c: idle } = setup({ tasks: () => NEVER });
+      vi.advanceTimersByTime(1000);
+      expect(idle.loaded()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

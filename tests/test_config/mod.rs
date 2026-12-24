@@ -20,5 +20,6 @@ pub(crate) fn config() -> Config {
         // No council feed: the bins route answers with an empty list.
         bins_ical_url: None,
         emotion_worker_token: None,
+        tasks: None,
     }
 }
