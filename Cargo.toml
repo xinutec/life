@@ -3,6 +3,11 @@ name = "life"
 version = "0.1.0"
 edition = "2024"
 
+# Tables no user owns that a request may write into all the same, with what refers to
+# their rows: docs/design/catalog-and-holdings.md.
+[package.metadata.dev-lint.shared_tables]
+products = "every user's on purpose, like Open Food Facts"
+
 # Lints the toolchain leaves at `allow` that this crate wants denied; the gate's
 # `-D warnings` makes the warn ones fail too.
 [lints.rust]
