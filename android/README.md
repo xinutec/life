@@ -70,7 +70,7 @@ android/
 │       ├── AndroidManifest.xml                   # permissions; single launcher activity
 │       ├── kotlin/org/xinutec/life/MainActivity.kt    # the WebView and its bridges
 │       ├── kotlin/org/xinutec/life/ReminderReceiver.kt # posts reminder notifications
-│       └── res/                                  # launcher icon (indigo dashboard), theme, strings
+│       └── res/                                  # launcher icon (indigo dashboard), strings
 ├── build.gradle.kts · settings.gradle.kts · gradle/   # project scaffolding
 └── gradlew                                       # SDK comes from ../flake.nix `.#android`
 ```
