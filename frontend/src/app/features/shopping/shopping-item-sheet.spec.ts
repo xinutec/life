@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Feedback } from '../../shared/feedback';
@@ -84,6 +84,42 @@ describe('ShoppingItemSheet', () => {
       'input[inputmode="numeric"]',
     )!;
     expect(input.value).toBe('5029617001045');
+  });
+
+  /** The form, with each lookup's answer held until the test gives it. */
+  function lookups() {
+    const { fixture, api } = setup();
+    const answers: Subject<{ id: number; name: string }>[] = [];
+    api.lookupProduct.mockImplementation(() => {
+      const answer = new Subject<{ id: number; name: string }>();
+      answers.push(answer);
+      return answer as never;
+    });
+    return { form: fixture.componentInstance, answers };
+  }
+
+  it('links the barcode scanned last to its own product, whichever lookup answers last', () => {
+    const { form, answers } = lookups();
+    for (const code of ['5029617001045', '5000328042732']) {
+      form.barcode.set(code);
+      form.lookup();
+    }
+    answers[1].next({ id: 2, name: 'Oats' });
+    answers[0].next({ id: 1, name: 'Nomadic' });
+    expect(form.productId()).toBe(2);
+    expect(form.name()).toBe('Oats');
+    expect(form.lookingUp()).toBe(false);
+  });
+
+  it('ends a lookup when another barcode is typed', () => {
+    const { form, answers } = lookups();
+    form.barcode.set('5029617001045');
+    form.lookup();
+    expect(form.lookingUp()).toBe(true);
+    form.barcodeChanged('5000328042732');
+    expect(form.lookingUp()).toBe(false);
+    answers[0].next({ id: 1, name: 'Nomadic' });
+    expect(form.productId()).toBeNull();
   });
 
   it('leaves the form untouched when the scan is cancelled', async () => {

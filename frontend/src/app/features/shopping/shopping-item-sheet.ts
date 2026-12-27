@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
@@ -63,7 +63,8 @@ export class ShoppingItemSheet {
   /** Carried onto the inventory item when bought. */
   readonly category = signal<ItemCategory>('food');
   readonly productId = signal<number | null>(null);
-  readonly lookingUp = signal(false);
+  /** Whether the barcode in the field is being looked up: over when it changes. */
+  readonly lookingUp = linkedSignal({ source: this.barcode, computation: () => false });
 
   constructor() {
     if (this.ulid) {
@@ -164,12 +165,15 @@ export class ShoppingItemSheet {
     this.lookingUp.set(true);
     this.api.lookupProduct(code).subscribe({
       next: (p) => {
+        // Another was scanned or typed meanwhile, and this is not its product.
+        if (this.barcode().trim() !== code) return;
         this.lookingUp.set(false);
         this.productId.set(p.id);
         if (!this.name().trim() && p.name) this.name.set(p.name);
         this.feedback.notify(p.name ? `Found: ${p.name}` : 'Product found');
       },
       error: (e: unknown) => {
+        if (this.barcode().trim() !== code) return;
         this.lookingUp.set(false);
         this.feedback.error(
           isNotFound(e) ? `No product found for ${code}.` : 'Lookup failed — are you online?',
