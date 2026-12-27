@@ -9,6 +9,8 @@
 
 mod common;
 
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use chrono::{TimeZone, Utc};
 use life::db;
 use life::error::AppError;
@@ -180,8 +182,7 @@ fn refusal<T: std::fmt::Debug>(res: Result<T, PushError>) -> String {
     }
 }
 
-/// The database's own error for these is a 500, which the client retries for ever with
-/// every later edit waiting behind it. A 400 says which entry, and is not retried.
+/// The database would refuse these too, without saying which entry of the batch it was.
 #[tokio::test]
 async fn a_text_too_long_for_its_column_is_refused_by_name_and_one_that_just_fits_is_kept() {
     let url = common::test_db_url();
@@ -249,5 +250,6 @@ async fn an_entry_the_database_refuses_is_a_bad_request_not_a_server_error() {
     let first = sync_repo::push_todo(&pool, UserId::new("test-user-push-taken"), taken()).await;
     first.expect("a new to-do");
     let second = sync_repo::push_todo(&pool, UserId::new("test-user-push-other"), taken()).await;
-    assert_eq!(refusal(second), "The database cannot hold this entry");
+    let answer = AppError::from(second.unwrap_err()).into_response();
+    assert_eq!(answer.status(), StatusCode::BAD_REQUEST);
 }

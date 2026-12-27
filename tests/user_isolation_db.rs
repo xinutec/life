@@ -152,7 +152,7 @@ async fn two_users_cannot_see_or_touch_each_others_data() {
 
     // Push onto another user's ulid cannot touch their row. The push sees no
     // row for (ulid, A) and takes the insert path; ulids are globally UNIQUE
-    // per table, so the insert collides and surfaces as a loud error (a 500 at
+    // per table, so the insert collides and surfaces as a loud error (a 400 at
     // the route), never as a silent cross-user write.
     let res = sync_repo::push_shopping(&pool, A, vec![entry(shopping_doc(sb, "hijack"))]).await;
     assert!(res.is_err(), "cross-user shopping push must fail loudly");

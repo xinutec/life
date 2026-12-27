@@ -2,6 +2,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
+use sqlx::error::DatabaseError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -24,7 +25,8 @@ pub enum AppError {
     #[error("{0}")]
     Upstream(String),
 
-    /// 500 with a generic body; the detail is logged.
+    /// 500 with a generic body; the detail is logged. Data the database refused is a 400,
+    /// said in words: `refused`.
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }
@@ -50,15 +52,35 @@ impl IntoResponse for AppError {
             AppError::NcNotLinked => (StatusCode::CONFLICT, self.to_string()),
             AppError::NcReauthRequired => (StatusCode::CONFLICT, self.to_string()),
             AppError::Upstream(_) => (StatusCode::BAD_GATEWAY, self.to_string()),
-            AppError::Other(e) => {
-                tracing::error!("internal error: {e:#}");
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "internal error".to_string(),
-                )
-            }
+            AppError::Other(e) => match refused(e) {
+                Some(why) => {
+                    tracing::warn!("refused by the database: {e:#}");
+                    (StatusCode::BAD_REQUEST, why.to_string())
+                }
+                None => {
+                    tracing::error!("internal error: {e:#}");
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "internal error".to_string(),
+                    )
+                }
+            },
         };
         (status, Json(json!({ "error": msg }))).into_response()
+    }
+}
+
+/// What to tell whoever sent data the database will not hold, by the class of its SQLSTATE;
+/// `None` where the data is not to blame. Not a 5xx: sent again, it is refused again.
+fn refused(e: &anyhow::Error) -> Option<&'static str> {
+    let mut causes = e.chain();
+    let db = causes.find_map(|e| e.downcast_ref::<Box<dyn DatabaseError>>())?;
+    let state = db.code()?;
+    match state.get(..2)? {
+        "22" if state == "22001" => Some("A text is too long for its field"),
+        "01" | "22" => Some("A value does not fit its field"),
+        "23" => Some("That conflicts with what is already stored"),
+        _ => None,
     }
 }
 

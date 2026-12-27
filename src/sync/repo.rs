@@ -45,7 +45,7 @@ pub async fn stamp<'q>(
     Ok(res.rows_affected() > 0)
 }
 
-/// Invalid input (400) apart from everything else (500). Invalid docs are refused,
+/// Invalid input (400) apart from what the database says. Invalid docs are refused,
 /// never clamped or stored.
 #[derive(Debug, thiserror::Error)]
 pub enum PushError {
@@ -61,21 +61,10 @@ impl From<PushError> for AppError {
     fn from(e: PushError) -> Self {
         match e {
             PushError::Invalid(msg) => AppError::BadRequest(msg),
-            // The data itself, not the database's day: sent again it is refused again.
-            PushError::Db(e) if refuses_data(&e) => {
-                tracing::error!("sync push refused by the database: {e}");
-                AppError::BadRequest("The database cannot hold this entry".into())
-            }
             PushError::Db(e) => AppError::Other(e.into()),
             PushError::Other(e) => AppError::Other(e),
         }
     }
-}
-
-/// SQLSTATE class 22 (a value its column cannot hold) or 23 (a constraint).
-fn refuses_data(e: &sqlx::Error) -> bool {
-    let code = e.as_database_error().and_then(|d| d.code());
-    code.is_some_and(|c| c.starts_with("22") || c.starts_with("23"))
 }
 
 type DataQuery<'q> = Query<'q, MySql, MySqlArguments>;

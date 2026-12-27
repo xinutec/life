@@ -924,6 +924,16 @@ async fn restoring_an_unknown_kind_is_a_400_and_an_unknown_ref_a_404() {
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
 }
 
+/// Nobody checks the length of an item's name on its way: the database does.
+#[tokio::test]
+async fn a_name_longer_than_its_column_is_a_bad_request_in_words() {
+    let pool = pool().await;
+    let item = serde_json::json!({ "name": "x".repeat(256) });
+    let (status, answer) = call(&pool, "POST", "/api/items", Some(item)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(answer["error"], "A text is too long for its field");
+}
+
 /// A location id arrives from the client. One that is someone else's must not
 /// become a place your things live, nor leak its name back through history.
 #[tokio::test]
