@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LifeApi } from '../../life-api';
@@ -125,7 +125,7 @@ describe('ProductPage', () => {
     shops: Partial<Shops> = { available: false },
   ) {
     const api = {
-      getProductDetail: vi.fn(() => of(detail)),
+      getProductDetail: vi.fn<(id: number) => Observable<ProductDetail>>(() => of(detail)),
       productImageByIdUrl: (id: number, v?: number) =>
         `/api/products/id/${id}/image${v ? `?v=${v}` : ''}`,
       findAtShop: vi.fn(() => of(find)),
@@ -156,6 +156,24 @@ describe('ProductPage', () => {
     expect(api.getProductDetail).toHaveBeenCalledWith(42);
     expect(page.imageUrl()).toBe('/api/products/id/42/image');
     expect(page.subtitle()).toBe('Quaker · 22x27G');
+  });
+
+  it('keeps the product on screen when the one before it answers last', () => {
+    const { fixture, api, page } = setup();
+    const asked = new Map<number, Subject<ProductDetail>>();
+    api.getProductDetail.mockImplementation((id) => {
+      const answer = new Subject<ProductDetail>();
+      asked.set(id, answer);
+      return answer;
+    });
+    for (const id of ['7', '8']) {
+      fixture.componentRef.setInput('id', id);
+      fixture.detectChanges();
+    }
+    const of_ = (id: number) => ({ ...DETAIL, product: { ...DETAIL.product, id } });
+    asked.get(8)?.next(of_(8));
+    asked.get(7)?.next(of_(7));
+    expect(page.detail()?.product.id).toBe(8);
   });
 
   it('lists shops cheapest first with deep links, skipping the off listing', () => {

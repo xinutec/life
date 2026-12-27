@@ -114,10 +114,13 @@ export class ProductPage {
     this.error.set(false);
     this.api.getProductDetail(id).subscribe({
       next: (d) => {
+        // An answer for a product since left would be shown, and saved, as this one.
+        if (this.id() !== id) return;
         this.detail.set(d);
         this.loading.set(false);
       },
       error: (e: unknown) => {
+        if (this.id() !== id) return;
         this.loading.set(false);
         const f = classifyApiError(e);
         switch (f.kind) {
