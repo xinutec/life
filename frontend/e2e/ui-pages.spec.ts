@@ -22,7 +22,7 @@ import type {
   SuggestEmotionsResponse,
   TrashEntry,
 } from '../src/app/models';
-import type { Synced } from '../src/app/sync/replication';
+import type { Refusal, Synced } from '../src/app/sync/replication';
 import type { ShoppingDoc } from '../src/app/sync/shopping-store';
 import type { TodoDoc } from '../src/app/sync/todo-store';
 import type { WellbeingDoc } from '../src/app/sync/wellbeing-store';
@@ -1793,6 +1793,55 @@ test('to-do — delete takes the row away, and Undo brings it back', async ({ pa
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row).toBeVisible();
+});
+
+// The server stores 255 characters of a title. A longer one, saved here, would never
+// leave the phone.
+test('to-do — a pasted title stops where the server stops, and says so @ phone width', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page);
+  await page.goto('/todo');
+  await page.getByRole('button', { name: 'Add a to-do' }).click();
+  const title = page.locator('.sheet-form').getByLabel('Title');
+  await title.fill('');
+  await title.pressSequentially('Ring the plumber ');
+  await expect(page.getByText('A title ends at')).toHaveCount(0);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), 'about the quote '.repeat(20));
+  await title.press('ControlOrMeta+V');
+  await expect.poll(async () => (await title.inputValue()).length).toBe(255);
+  await expect(page.getByText('The rest fits in the notes.')).toBeVisible();
+  await expectCleanLayout(page, testInfo, { root: '.sheet-form' });
+  await expectNoHorizontalOverflow(page, testInfo);
+});
+
+test('to-do — one the server refuses is named, and the next one still goes', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/sync/todo', (r) =>
+    r.request().postData()?.includes('Refuse me')
+      ? r.fulfill({
+          status: 400,
+          json: { error: '“Refuse me”: notes over 64 KB' } satisfies Refusal,
+        })
+      : syncRoute(TODOS)(r),
+  );
+  await page.goto('/todo');
+  await page.getByRole('button', { name: 'Add a to-do' }).click();
+  // The sheet stays open for the next one.
+  const add = async (title: string) => {
+    await page.locator('.sheet-form').getByLabel('Title').fill(title);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+  };
+  await add('Refuse me');
+  await expect(
+    page.getByText('“Refuse me”: notes over 64 KB. It is only on this device until you fix it.'),
+  ).toBeVisible();
+  const next = page.waitForRequest(
+    (r) => r.method() === 'POST' && (r.postData() ?? '').includes('After it'),
+  );
+  await add('After it');
+  await next;
 });
 
 test('buy — the bought row goes to the inventory through the shop sheet', async ({ page }) => {

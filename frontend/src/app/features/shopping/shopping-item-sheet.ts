@@ -13,6 +13,7 @@ import { Dialogs, Sheets } from '@xinutec/ui-scaffold';
 import { isNotFound } from '../../shared/api-error';
 import { ITEM_CATEGORIES, ITEM_CATEGORY_LABEL, ItemCategory } from '../../models';
 import { Feedback } from '../../shared/feedback';
+import { LIMITS } from '../../shared/limits';
 import { ProductPick, ProductPickData, ProductPicker } from '../../shared/product-picker';
 import { SheetHeader } from '../../shared/sheet-header';
 import { LifeApi } from '../../life-api';
@@ -50,6 +51,7 @@ export class ShoppingItemSheet {
   readonly editing = this.ulid != null;
 
   readonly categories = ITEM_CATEGORIES;
+  readonly limits = LIMITS;
   label(c: ItemCategory): string {
     return ITEM_CATEGORY_LABEL[c];
   }

@@ -8,8 +8,14 @@
       [ngModel]="title()"
       (ngModelChange)="title.set($event)"
       (keyup.enter)="add()"
+      [maxlength]="limits.title"
       placeholder="e.g. Buy milk"
     />
+    @if (title().length >= limits.title) {
+      <mat-hint
+        >A title ends at {{ limits.title }} characters. The rest fits in the notes.</mat-hint
+      >
+    }
   </mat-form-field>
 
   <div class="pair">
@@ -47,6 +53,7 @@
         [ngModel]="notes()"
         (ngModelChange)="notes.set($event)"
         (keyup.enter)="add()"
+        [maxlength]="limits.notes"
       />
     </mat-form-field>
   </div>

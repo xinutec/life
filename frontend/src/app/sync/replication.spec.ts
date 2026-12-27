@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { createRxDatabase, type RxCollection, type RxJsonSchema } from 'rxdb';
 import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';
@@ -342,6 +343,107 @@ describe('rxdb: reSync on a replication that never started', () => {
     await replication.start();
     await vi.waitFor(() => expect(pulls.length).toBeGreaterThanOrEqual(1), { timeout: 2000 });
     await replication.cancel();
+    await db.close();
+  });
+});
+
+describe('an entry the server refuses for good', () => {
+  interface Doc {
+    ulid: string;
+    title: string;
+    rev: number;
+  }
+  const schema: RxJsonSchema<Doc> = {
+    version: 0,
+    primaryKey: 'ulid',
+    type: 'object',
+    properties: {
+      ulid: { type: 'string', maxLength: 26 },
+      title: { type: 'string' },
+      rev: { type: 'number' },
+    },
+    required: ['ulid', 'title', 'rev'],
+  };
+  const TOO_LONG = 'x'.repeat(300);
+
+  /** The server's half of the bargain: a batch with one bad entry is refused whole. */
+  function server() {
+    const stored: string[] = [];
+    let posts = 0;
+    const answer = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    const fetched = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST')
+        return Promise.resolve(answer(200, { documents: [], checkpoint: { rev: 0 } }));
+      posts += 1;
+      const rows = JSON.parse(init.body as string) as { newDocumentState: Doc }[];
+      if (rows.some((r) => r.newDocumentState.title.length > 255))
+        return Promise.resolve(answer(400, { error: '“xxx…”: title over 255 characters' }));
+      stored.push(...rows.map((r) => r.newDocumentState.title));
+      return Promise.resolve(answer(200, []));
+    });
+    vi.stubGlobal('fetch', fetched);
+    return { stored, posts: () => posts };
+  }
+
+  async function client() {
+    const db = await createRxDatabase({
+      name: `refused-spec-${Math.random()}`,
+      storage: getRxStorageMemory(),
+      multiInstance: false,
+    });
+    const { docs } = await db.addCollections({ docs: { schema } });
+    const syncError = signal<string | null>(null);
+    const syncStatus = TestBed.inject(SyncStatus);
+    const collection = docs as RxCollection<Doc>;
+    const start = () =>
+      startHttpReplication<Doc>({
+        collection,
+        identifier: 'refused-spec',
+        path: '/api/sync/todo',
+        syncError,
+        syncStatus,
+        label: 'todo sync',
+        onAuthLost: () => undefined,
+      });
+    return { db, collection, syncError, syncStatus, start };
+  }
+
+  it('stays behind alone: the others get through, and it is named', async () => {
+    const { stored, posts } = server();
+    const { db, collection, syncError, syncStatus, start } = await client();
+    await collection.bulkInsert([
+      { ulid: 'a', title: 'Before', rev: 0 },
+      { ulid: 'b', title: TOO_LONG, rev: 0 },
+      { ulid: 'c', title: 'After', rev: 0 },
+    ]);
+    const replication = start();
+    await replication.awaitInSync();
+    expect(stored).toEqual(['Before', 'After']);
+    expect(syncError()).toBe(
+      '“xxx…”: title over 255 characters. It is only on this device until you fix it.',
+    );
+    expect(syncStatus.health()).toBe('error');
+    expect(syncStatus.message()).toContain('title over 255 characters');
+
+    // It is not sent again and again, and an edit after it does not wait for it.
+    const before = posts();
+    await collection.insert({ ulid: 'd', title: 'Later', rev: 0 });
+    await replication.awaitInSync();
+    expect(stored).toEqual(['Before', 'After', 'Later']);
+    expect(posts()).toBe(before + 1);
+    expect(syncStatus.health()).toBe('error');
+
+    // Shortened, it goes, and nothing is left to say.
+    const doc = await collection.findOne('b').exec();
+    await doc?.incrementalPatch({ title: 'Shorter' });
+    await replication.awaitInSync();
+    expect(stored).toContain('Shorter');
+    expect(syncError()).toBeNull();
+    expect(syncStatus.health()).toBe('synced');
     await db.close();
   });
 });

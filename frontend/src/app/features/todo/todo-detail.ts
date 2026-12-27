@@ -13,6 +13,7 @@ import { Sheets } from '@xinutec/ui-scaffold';
 
 import { localDay } from '../../shared/civil-day';
 import { Feedback } from '../../shared/feedback';
+import { LIMITS } from '../../shared/limits';
 import { LinkKind, TodoPriority, TodoType } from '../../models';
 import { TodoStore } from '../../sync/todo-store';
 import { LinkTarget, TodoGraph } from './todo-graph';
@@ -91,6 +92,7 @@ export class TodoDetail implements OnDestroy {
   readonly types = TODO_TYPES;
   readonly kinds = KINDS;
   readonly priorities = PRIORITIES;
+  readonly limits = LIMITS;
   readonly ulid = signal(this.data.ulid);
 
   readonly todo = computed(() => this.graph.todoItems().find((t) => t.ulid === this.ulid()));

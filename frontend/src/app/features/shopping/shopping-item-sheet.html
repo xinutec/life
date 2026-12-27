@@ -8,6 +8,7 @@
       [ngModel]="name()"
       (ngModelChange)="name.set($event)"
       (keyup.enter)="save()"
+      [maxlength]="limits.name"
       placeholder="e.g. Yoghurt"
     />
     <button matSuffix mat-icon-button (click)="findProduct()" aria-label="Find a product">
@@ -34,6 +35,7 @@
         [ngModel]="unit()"
         (ngModelChange)="unit.set($event)"
         (keyup.enter)="save()"
+        [maxlength]="limits.unit"
         placeholder="g, jar…"
       />
     </mat-form-field>
@@ -56,6 +58,7 @@
       [ngModel]="barcode()"
       (ngModelChange)="barcodeChanged($event)"
       (keyup.enter)="lookup()"
+      [maxlength]="limits.barcode"
     />
     <button matSuffix mat-icon-button (click)="scan()" aria-label="Scan barcode">
       <mat-icon>photo_camera</mat-icon>

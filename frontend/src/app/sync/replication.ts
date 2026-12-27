@@ -1,5 +1,5 @@
 import { WritableSignal } from '@angular/core';
-import { RxCollection } from 'rxdb';
+import { RxCollection, RxReplicationWriteToMasterRow } from 'rxdb';
 import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { EMPTY, Observable, fromEvent, interval, map, merge } from 'rxjs';
 
@@ -33,9 +33,23 @@ export function guardAuth(
   }
 }
 
+/** The body of a refused push. */
+export interface Refusal {
+  error: string;
+}
+
+/** Why the server refuses these entries for good, or null when it does not: a 400
+ *  answers the entry, where every other failure is about now and worth a retry. */
+async function refusal(res: Response): Promise<string | null> {
+  if (res.status !== 400) return null;
+  const body: unknown = await res.json().catch(() => null);
+  const said = isRecord(body) ? body['error'] : null;
+  return typeof said === 'string' ? said : 'The server refused an entry';
+}
+
 /** The HTTP pull/push replication every synced collection uses (see
  *  docs/design/sync.md). */
-export function startHttpReplication<T>(opts: {
+export function startHttpReplication<T extends { ulid: string }>(opts: {
   collection: RxCollection<T>;
   /** Stable RxDB replication identity, e.g. 'shopping-http-sync'. */
   identifier: string;
@@ -50,6 +64,52 @@ export function startHttpReplication<T>(opts: {
   pollMs?: number;
 }) {
   let authLost = false;
+  /** Entries the server refused, by ulid, with why: they are only on this device. */
+  const refused = new Map<string, string>();
+
+  /** The server answered: what is left to say is what it refused. */
+  const settled = () => {
+    const [why] = refused.values();
+    const message =
+      why === undefined ? null : `${why}. It is only on this device until you fix it.`;
+    opts.syncError.set(message);
+    if (message === null) opts.syncStatus.clearError(opts.label);
+    else opts.syncStatus.reportError(opts.label, message);
+    // A stall throws nothing, so only a reported success shows we are current.
+    opts.syncStatus.reportSuccess(opts.label);
+  };
+
+  /** The conflicts, or why the server refuses these rows for good. */
+  const send = async (rows: RxReplicationWriteToMasterRow<T>[]): Promise<Synced<T>[] | string> => {
+    const res = await fetch(opts.path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(rows),
+    });
+    guardAuth(res, opts.syncError, () => (authLost = true));
+    const why = await refusal(res);
+    if (why !== null) return why;
+    if (!res.ok) throw new Error(`push failed: ${res.status}`);
+    const conflicts: unknown = await res.json();
+    if (!Array.isArray(conflicts)) throw new Error('push returned a malformed response');
+    for (const row of rows) refused.delete(row.newDocumentState.ulid);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- checked to be an array above
+    return conflicts as Synced<T>[];
+  };
+
+  /** One entry the server can never store has its whole batch refused, and every edit
+   *  after it waiting. So a refused batch goes again one by one: the rest get through,
+   *  and only that entry stays behind. */
+  const oneByOne = async (rows: RxReplicationWriteToMasterRow<T>[], why: string) => {
+    const conflicts: Synced<T>[] = [];
+    for (const row of rows) {
+      const answer = rows.length === 1 ? why : await send([row]);
+      if (typeof answer === 'string') refused.set(row.newDocumentState.ulid, answer);
+      else conflicts.push(...answer);
+    }
+    return conflicts;
+  };
 
   // Without `pull.stream$`, `live: true` pulls once and the tab freezes.
   // Keep `waitForLeadership` (the default): only the leader tab replicates.
@@ -80,10 +140,7 @@ export function startHttpReplication<T>(opts: {
           isRecord(body) && Array.isArray(body['documents']) ? body['documents'] : null;
         const rev = numberField(isRecord(body) ? body['checkpoint'] : null, 'rev');
         if (documents === null || rev === null) throw new Error('pull returned a malformed batch');
-        opts.syncError.set(null);
-        opts.syncStatus.clearError(opts.label);
-        // A stall throws nothing, so only a reported success shows we are current.
-        opts.syncStatus.reportSuccess(opts.label);
+        settled();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the pull rows carry _deleted
         return { documents: documents as Synced<T>[], checkpoint: { rev } };
       },
@@ -91,27 +148,16 @@ export function startHttpReplication<T>(opts: {
     push: {
       batchSize: 50,
       handler: async (rows) => {
-        const res = await fetch(opts.path, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(rows),
-        });
-        guardAuth(res, opts.syncError, () => (authLost = true));
-        if (!res.ok) throw new Error(`push failed: ${res.status}`);
-        const conflicts: unknown = await res.json();
-        if (!Array.isArray(conflicts)) throw new Error('push returned a malformed response');
-        opts.syncError.set(null);
-        opts.syncStatus.clearError(opts.label);
-        opts.syncStatus.reportSuccess(opts.label);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- checked to be an array above
-        return conflicts as Synced<T>[];
+        const answer = await send(rows);
+        const conflicts = typeof answer === 'string' ? await oneByOne(rows, answer) : answer;
+        settled();
+        return conflicts;
       },
     },
   });
   replication.error$.subscribe((err) => {
     const message =
-      opts.syncError() ??
+      (authLost ? opts.syncError() : null) ??
       'Can’t reach the server — changes are saved on this device and will sync when it’s back.';
     opts.syncStatus.reportError(opts.label, message);
     if (authLost) {

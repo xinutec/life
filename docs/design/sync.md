@@ -65,8 +65,16 @@ Each of these was a bug or a near-miss. Breaking one is silent.
   reference each other **by ULID**; hard `BIGINT` FKs are never enforced against
   sync input.
 - **The push boundary validates and rejects — it does not clamp.** Clamping is a
-  masking fallback. An out-of-range reading or an unknown enum is a 400, and a
-  batch containing one bad doc applies nothing (the push is one transaction).
+  masking fallback. An out-of-range reading, an unknown enum, a text longer than its
+  column is a 400 that names the entry, and nothing of its batch is applied. What only
+  the database can refuse is a 400 too; there the entries before it may be stored
+  already, and sending those again is a no-op.
+- **A 400 is about the entry, every other failure about now.** The client retries the
+  others as they are. A refused batch it sends again one by one: the rest get through,
+  and only the refused entry stays on the device, with a banner that says why, until
+  it is edited. One bad entry would otherwise hold up every edit after it, for ever.
+  The fields stop at the same lengths (`frontend/src/app/shared/limits.ts`), so this
+  is for what slips past them.
 - **Auth expiry is not a clean 401.** An expired NC session yields a 302 to login
   HTML that `fetch` follows to a 200. Worse, the Angular service worker answers a
   failed fetch with a bodiless synthetic **504**, so "not JSON" alone cannot mean

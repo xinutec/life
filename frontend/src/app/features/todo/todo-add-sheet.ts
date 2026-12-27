@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { Feedback } from '../../shared/feedback';
+import { LIMITS } from '../../shared/limits';
 import { SheetHeader } from '../../shared/sheet-header';
 import { TodoPriority, TodoType } from '../../models';
 import { TodoStore } from '../../sync/todo-store';
@@ -34,6 +35,7 @@ export class TodoAddSheet {
 
   readonly types = TODO_TYPES;
   readonly priorities = PRIORITIES;
+  readonly limits = LIMITS;
 
   readonly title = signal('');
   readonly type = signal<TodoType>('purchase');

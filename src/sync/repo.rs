@@ -61,10 +61,21 @@ impl From<PushError> for AppError {
     fn from(e: PushError) -> Self {
         match e {
             PushError::Invalid(msg) => AppError::BadRequest(msg),
+            // The data itself, not the database's day: sent again it is refused again.
+            PushError::Db(e) if refuses_data(&e) => {
+                tracing::error!("sync push refused by the database: {e}");
+                AppError::BadRequest("The database cannot hold this entry".into())
+            }
             PushError::Db(e) => AppError::Other(e.into()),
             PushError::Other(e) => AppError::Other(e),
         }
     }
+}
+
+/// SQLSTATE class 22 (a value its column cannot hold) or 23 (a constraint).
+fn refuses_data(e: &sqlx::Error) -> bool {
+    let code = e.as_database_error().and_then(|d| d.code());
+    code.is_some_and(|c| c.starts_with("22") || c.starts_with("23"))
 }
 
 type DataQuery<'q> = Query<'q, MySql, MySqlArguments>;
@@ -149,7 +160,9 @@ async fn push<C: SyncSpec>(
     // The whole batch first: each entry commits alone, so a late rejection would
     // leave the push half-applied.
     for entry in &entries {
-        C::validate(&entry.new_document_state).map_err(PushError::Invalid)?;
+        let doc = &entry.new_document_state;
+        fits(C::ulid(doc), "id", C::ulid(doc), 26).map_err(PushError::Invalid)?;
+        C::validate(doc).map_err(PushError::Invalid)?;
     }
 
     let select_sql = format!(
@@ -285,6 +298,17 @@ impl SyncSpec for Shopping {
         doc.deleted
     }
 
+    fn validate(doc: &ShoppingDoc) -> Result<(), String> {
+        fits(&doc.name, "name", &doc.name, 255)?;
+        fits(&doc.name, "unit", doc.unit.as_deref().unwrap_or(""), 32)?;
+        fits(
+            &doc.name,
+            "barcode",
+            doc.barcode.as_deref().unwrap_or(""),
+            32,
+        )
+    }
+
     fn bind_data<'q>(q: DataQuery<'q>, doc: &'q ShoppingDoc) -> DataQuery<'q> {
         q.bind(&doc.name)
             .bind(doc.quantity)
@@ -410,6 +434,11 @@ impl SyncSpec for Todo {
         doc.deleted
     }
 
+    fn validate(doc: &TodoDoc) -> Result<(), String> {
+        fits(&doc.title, "title", &doc.title, 255)?;
+        fits_text(&doc.title, "notes", doc.notes.as_deref())
+    }
+
     fn bind_data<'q>(q: DataQuery<'q>, doc: &'q TodoDoc) -> DataQuery<'q> {
         q.bind(&doc.title)
             .bind(doc.todo_type)
@@ -487,6 +516,11 @@ impl SyncSpec for TodoLink {
 
     fn deleted(doc: &TodoLinkDoc) -> bool {
         doc.deleted
+    }
+
+    fn validate(doc: &TodoLinkDoc) -> Result<(), String> {
+        fits(&doc.from, "to-do", &doc.from, 26)?;
+        fits(&doc.target_ref, "target", &doc.target_ref, 255)
     }
 
     fn bind_data<'q>(q: DataQuery<'q>, doc: &'q TodoLinkDoc) -> DataQuery<'q> {
@@ -633,7 +667,7 @@ impl SyncSpec for Wellbeing {
         if let Some(e) = doc.energy_tenths {
             check_tenths("energy", e)?;
         }
-        Ok(())
+        fits_text("Check-in", "note", doc.note.as_deref())
     }
 
     fn bind_data<'q>(q: DataQuery<'q>, doc: &'q WellbeingDoc) -> DataQuery<'q> {
@@ -650,6 +684,29 @@ impl SyncSpec for Wellbeing {
 /// Half-points in tenths: 10, 15 … 50. A 37 is refused, not rounded: a rounded
 /// reading is one the user never gave.
 const STEP_TENTHS: u8 = 5;
+
+/// Refuses a text longer than its `VARCHAR(max)`, naming the entry it is in: the client
+/// shows this to whoever wrote it.
+fn fits(entry: &str, what: &str, text: &str, max: usize) -> Result<(), String> {
+    if text.chars().count() <= max {
+        return Ok(());
+    }
+    Err(too_long(entry, &format!("{what} over {max} characters")))
+}
+
+/// As [`fits`], for a `TEXT` column, which holds bytes.
+fn fits_text(entry: &str, what: &str, text: Option<&str>) -> Result<(), String> {
+    if text.is_none_or(|t| t.len() <= 65_535) {
+        return Ok(());
+    }
+    Err(too_long(entry, &format!("{what} over 64 KB")))
+}
+
+fn too_long(entry: &str, why: &str) -> String {
+    let start: String = entry.chars().take(30).collect();
+    let more = if start.len() < entry.len() { "…" } else { "" };
+    format!("“{start}{more}”: {why}")
+}
 
 fn check_tenths(what: &str, tenths: u8) -> Result<(), String> {
     if !(10..=50).contains(&tenths) {

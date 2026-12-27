@@ -15,7 +15,13 @@
           (ngModelChange)="onTitleInput($event)"
           (blur)="saveTitle()"
           (keyup.enter)="saveTitle()"
+          [maxlength]="limits.title"
         />
+        @if (title().length >= limits.title) {
+          <mat-hint
+            >A title ends at {{ limits.title }} characters. The rest fits in the notes.</mat-hint
+          >
+        }
       </mat-form-field>
       <button mat-icon-button (click)="close()" aria-label="Close">
         <mat-icon>close</mat-icon>
@@ -78,7 +84,11 @@
         [ngModel]="notes()"
         (ngModelChange)="onNotesInput($event)"
         (blur)="saveNotes()"
+        [maxlength]="limits.notes"
       ></textarea>
+      @if (notes().length >= limits.notes) {
+        <mat-hint>Notes end at {{ limits.notes }} characters.</mat-hint>
+      }
     </mat-form-field>
 
     <div class="share-row">
